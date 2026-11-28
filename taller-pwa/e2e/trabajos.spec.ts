@@ -209,6 +209,12 @@ test('un trabajo ya facturado no se puede volver a seleccionar', async ({ page }
   await expect(page.getByText('Ya en un albarán')).toBeVisible({ timeout: 15_000 });
   await expect(page.locator('mat-checkbox input[type="checkbox"]').first()).toBeDisabled();
 
+  // Con el filtro puesto, tocar la tarjeta abre el trabajo para editarlo, como
+  // sin filtro: lo que marca para el albarán es solo la casilla.
+  await page.locator('mat-card.trabajo').getByText('Trabajo que se factura').click();
+  await expect(page).toHaveURL(/\/trabajos\/\d+$/, { timeout: 10_000 });
+  await expect(page.getByRole('button', { name: 'Sin cambios' })).toBeDisabled();
+
   // La tablet ve el trabajo, pero no que ya está en un albarán: eso es solo
   // del jefe (decidido con el taller).
   await cambiarA(page, CUENTAS.tablet);

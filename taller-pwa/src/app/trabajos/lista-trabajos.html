@@ -72,16 +72,20 @@
     }
   } @else {
     @for (trabajo of visibles(); track trabajo.id) {
+      <!-- Tocar la tarjeta abre el trabajo SIEMPRE, también con un cliente
+           filtrado: así se puede editar. Lo que marca para el albarán
+           unificado es solo la casilla (decidido con el taller). -->
       <mat-card
         class="trabajo"
         [class.seleccionado]="estaSeleccionado(trabajo.id)"
-        [routerLink]="puedeUnificar() ? null : ['/trabajos', trabajo.id]"
-        (click)="puedeUnificar() ? alternar(trabajo) : null"
+        [routerLink]="['/trabajos', trabajo.id]"
       >
         <mat-card-content>
           <div class="fila">
             @if (puedeUnificar()) {
+              <!-- El stopPropagation evita que marcar abra también el trabajo. -->
               <mat-checkbox
+                aria-label="Marcar para el albarán unificado"
                 [checked]="estaSeleccionado(trabajo.id)"
                 [disabled]="trabajo.enAlbaran || generando()"
                 (click)="$event.stopPropagation()"

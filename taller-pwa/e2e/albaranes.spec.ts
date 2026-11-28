@@ -145,6 +145,8 @@ test('dos trabajos de un cliente se unifican en un albarán con su precio', asyn
   await casillas.nth(0).check();
   await casillas.nth(1).check();
   await expect(page.getByText('2 trabajos seleccionados')).toBeVisible();
+  // Marcar no abre nada: la casilla marca y el resto de la tarjeta abre.
+  await expect(page).toHaveURL(/\/trabajos$/);
 
   await page.getByRole('button', { name: 'Generar albarán' }).click();
   await page.getByRole('button', { name: 'Generar', exact: true }).click();

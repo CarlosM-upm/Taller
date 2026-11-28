@@ -265,6 +265,12 @@ Campos: `numero`, `fecha`, `cliente`, `dniCliente`, `trabajadores` (varios),
 - La **fecha es elegida** por el jefe (no automática). Si no se indica, se usa la de hoy,
   y sigue siendo editable después.
 - `firma` es una imagen (la firma del cliente), guardada en la propia entidad.
+- En la PWA, el albarán unificado se prepara en **Trabajos → Enviados filtrando por
+  un cliente**: salen casillas, y **la casilla marca** el trabajo para el albarán
+  mientras que **tocar el resto de la tarjeta lo abre** para editarlo, igual que sin
+  filtro (decidido con el taller: antes, con filtro, tocar la tarjeta solo marcaba y
+  no había forma de abrir el trabajo). La etiqueta gris **«Ya en un albarán»** solo la
+  ve el jefe: en la tablet el trabajo sale sin ella.
 
 ### Clientes y trabajadores
 
