@@ -9,7 +9,8 @@ que **no deben revertirse sin preguntar**.
 ## 1. Qué es este proyecto
 
 Aplicación de gestión para un **taller de herrería de tres trabajadores más el jefe**.
-Registra tres cosas: **pedidos** que llegan, **trabajos realizados** y **albaranes**.
+Registra **pedidos** que llegan, **trabajos realizados** y **albaranes**, y además
+**presupuestos** (lo que podría costar un trabajo, para dárselo al cliente antes).
 
 Arquitectura: **API REST** con toda la lógica de negocio en el servidor y el cliente
 separado (una PWA en Angular, en la carpeta hermana `taller-pwa/`, que se empaqueta
@@ -95,8 +96,9 @@ src/main/java/com/taller/herreria/
 ├── cliente/     Cliente y su CRUD. Lo mantiene el jefe desde Ajustes
 ├── trabajador/  Trabajador y su CRUD. Igual que cliente
 ├── catalogo/     Catálogo de materiales y sus familias. Lo mantiene el jefe
-├── material/    Líneas de material de trabajos y albaranes, y LineasMaterial:
-│                las reglas para construirlas desde el catálogo, en un solo sitio
+├── material/    Líneas de material de trabajos, albaranes y presupuestos;
+│                LineasMaterial (las reglas para construirlas desde el catálogo) y
+│                Coste (la cuenta del albarán y del presupuesto), cada una en un sitio
 ├── pedido/      Pedido, Repository, Service, Controller, dto/
 ├── trabajo/     Trabajo, Repository, Controller, dto/ y el servicio partido: TrabajoService
 │                (ciclo borrador -> enviado), DatosTrabajo (aplicar el formulario),
@@ -105,7 +107,9 @@ src/main/java/com/taller/herreria/
 ├── albaran/     Albaran, Repository, 2 Controllers, dto/ y el servicio partido en cinco:
 │                AltaAlbaran (crear desde trabajos), AlbaranService (consultar,
 │                editar, borrar y firma), FotosAlbaran, PdfAlbaran y RespuestaAlbaran
-│                (respuesta de la API y cálculo del coste, en un solo sitio)
+│                (respuesta de la API, con el coste de material/Coste)
+├── presupuesto/ Presupuesto, Repository, Controller, dto/, PresupuestoService (crear,
+│                guardar, borrar), PdfPresupuesto y RespuestaPresupuesto
 ├── documento/   GeneradorPdf, Documento y RespuestaPdf (los comparten las tres)
 ├── foto/        Foto, FotoRepository y ValidadorImagen (los comparten las tres)
 ├── config/      Configuracion: el contador de albaranes
@@ -123,14 +127,16 @@ El cliente vive fuera del proyecto Maven, en `Taller/taller-pwa/`:
 taller-pwa/src/app/
 ├── nucleo/          sesión, API, interceptores, guardias, fotos, descargas,
 │                   borrador local, maestros (clientes y trabajadores en caché) y
-│                   numeros (aNumero/aTexto/redondear: los números se teclean con coma)
-│                   y busqueda (normalizar/contiene: cómo se busca en toda la app)
+│                   numeros (aNumero/aTexto/redondear: los números se teclean con coma),
+│                   busqueda (normalizar/contiene: cómo se busca en toda la app) y
+│                   precios-catalogo (los precios del catálogo, solo para el jefe)
 ├── comun/           fotos, galería, confirmaciones, lienzo de firma, appSrcSeguro,
 │                   selectorCliente (buscar o desplegar), selectorMaestro (desplegable
 │                   del trabajador), paginacion, filasMateriales (líneas con "+"),
 │                   tarjetaFotos (la tarjeta de fotos de las tres fichas), estadoVacio
-│                   (lo que se ve cuando una lista no tiene nada) y la función
-│                   confirmar() de dialogo-confirmar
+│                   (lo que se ve cuando una lista no tiene nada), coste-en-vivo (la
+│                   cuenta del servidor repetida mientras se teclea, para albarán y
+│                   presupuesto) y la función confirmar() de dialogo-confirmar
 ├── armazon/         barra superior, aviso de sin red y navegación según el rol
 ├── sesion/          pantalla de login
 ├── pedidos/         listado, alta y ficha
@@ -139,7 +145,10 @@ taller-pwa/src/app/
 │                   firma-del-trabajo, albaran-del-trabajo y para-enviar (qué falta);
 │                   campos-del-trabajo lee horas y vacíos para el alta y la ficha
 ├── albaranes/       listado, ficha con firma, precios y generación desde uno o
-│                   varios trabajos; coste-en-vivo repite la cuenta del servidor
+│                   varios trabajos
+├── presupuestos/    listado y una sola ficha para crear (/presupuestos/nuevo), ver,
+│                   editar, descargar y borrar; campos-del-presupuesto (fecha de hoy,
+│                   qué falta, nombre del PDF)
 └── configuracion/   Ajustes, en una sola página: clientes con buscador y páginas de 15,
                     trabajadores, familias, catálogo (por familia o todas, con buscador
                     y páginas de 15), contador de albaranes y contraseña
@@ -327,7 +336,7 @@ Campos: `numero`, `fecha`, `cliente`, `dniCliente`, `trabajadores` (varios),
   excepción son las líneas que YA existían sin catálogo en ese mismo documento
   (anteriores a él, o cuyo material se borró): se conservan, para no bloquear la
   edición de trabajos antiguos, sin abrir la puerta a teclear materiales nuevos. Lo
-  hace `material/LineasMaterial`, que comparten trabajos y albaranes.
+  hace `material/LineasMaterial`, que comparten trabajos, albaranes y presupuestos.
 - Precio total **por unidad** = precio + precio · extra% + transporte, a dos
   decimales. El transporte es por unidad (decidido): en el albarán se multiplica por
   la cantidad.
@@ -337,6 +346,11 @@ Campos: `numero`, `fecha`, `cliente`, `dniCliente`, `trabajadores` (varios),
   escrito es un error que conviene corregir en todas partes; un precio de hace un
   mes era correcto. El precio se toma del catálogo al crear el albarán, y el jefe
   puede ajustarlo luego en esa línea.
+- **Al elegir un material en una línea con precio** (albarán y presupuesto), la PWA
+  pone el precio del catálogo al momento (`nucleo/precios-catalogo`, que lee
+  `/api/catalogo/precios`, solo jefe), para que el total se vea mientras se prepara.
+  Al cambiar de material se cambia también, porque el precio era del anterior. El
+  servidor sigue poniendo el del catálogo si una línea llega sin precio.
 - Borrar un material del catálogo **sí se permite** aunque se haya usado: la base
   deja `materiales.catalogo_id` a nulo y cada documento conserva su copia. Si se
   bloqueara como con los clientes, el catálogo acumularía para siempre todo lo usado.
@@ -356,6 +370,37 @@ Campos: `numero`, `fecha`, `cliente`, `dniCliente`, `trabajadores` (varios),
   que se ve: no se guarda. En los dos desplegables de familia, "Todas" va como **0**
   y no como null: con null, `mat-select` lo trata como "sin elegir" y se queda en
   blanco (los ids empiezan en 1).
+
+### Presupuesto
+
+Campos: `fecha`, `cliente`, `descripcion`, `materiales` con precio, `horas`,
+`precioHora`, `importeExtra`. Migración V8.
+
+Decidido con el taller, y conviene no reabrirlo sin preguntar:
+
+- **No depende de nada.** Se crea desde cero, desde su pestaña. No nace de un trabajo
+  ni se convierte en él (como el pedido con el trabajo): no añadas esa relación.
+- **Sin número, sin trabajador, sin firma y sin fotos.** Se probó a proponer una
+  numeración solo interna y el taller prefirió que no la tuviera.
+- **El cliente puede no tener DNI**: se busca con `ClienteService.buscarOFallar` y no
+  con `paraElegir` (que lo exige). En la PWA el selector va sin `soloConDni`. En el PDF
+  la línea del DNI solo sale si lo tiene.
+- **El PDF lleva cliente, fecha, concepto (la descripción) y el TOTAL, siempre**: no hay
+  casilla `incluirTotal`. El desglose de materiales y horas no se imprime, igual que en
+  el albarán. El nombre del fichero es `presupuesto-<cliente>-<fecha>.pdf`, sin número.
+- El coste es el mismo cálculo que el del albarán (`material/Coste`): no se guarda, se
+  redondea línea a línea y el `importeExtra` admite negativo.
+- Las líneas de material van en la tabla común con `origenTipo` PRESUPUESTO y **llevan
+  precio**, como las del albarán (`OrigenTipo.llevaPrecio()`).
+- Se guarda con **PUT** (sustituye todo) y no con PATCH: el formulario manda siempre
+  todos los campos y así un campo vaciado (unas horas que ya no van) se guarda vacío.
+  Con PATCH, nulo significa "no lo toques" y no habría forma de quitarlo. La fecha es
+  la excepción: si no llega, se queda la que tenía.
+- Un cliente con presupuestos **no se borra** (409 diciendo cuántos, con los demás
+  documentos en `RecuentoDocumentos`).
+- **Solo el jefe**: lleva precios. La tablet no ve la pestaña y la API le da 403.
+- En la barra de abajo va **detrás de Pedidos**, a petición del taller: Pedidos ·
+  Presupuestos · Trabajos · Albaranes · Ajustes. La app sigue abriéndose en Trabajos.
 
 ### Firma del cliente en el trabajo
 
@@ -466,6 +511,7 @@ hacerlo en el cliente y no en el servidor.
 
 Solo JEFE:
 - Todo lo de albaranes, incluida su creación desde un trabajo.
+- Todo lo de presupuestos (`/api/presupuestos/**`).
 - La configuración del contador (`/api/config/**`).
 - Editar y borrar pedidos (PATCH y DELETE sobre `/api/pedidos/**`).
 - Los documentos PDF de las tres entidades. Los de albarán ya entran por la
@@ -563,6 +609,13 @@ GET    /api/albaranes/{id}/firma      JEFE
 POST   /api/albaranes/{id}/fotos      JEFE
 GET    /api/albaranes/{id}/fotos/{fid}  JEFE
 DELETE /api/albaranes/{id}/fotos/{fid}  JEFE
+
+GET    /api/presupuestos              JEFE
+POST   /api/presupuestos              JEFE — desde cero; sin fecha, la de hoy
+GET    /api/presupuestos/{id}         JEFE
+PUT    /api/presupuestos/{id}         JEFE — lo sustituye entero (ver Presupuesto)
+DELETE /api/presupuestos/{id}         JEFE
+GET    /api/presupuestos/{id}/pdf     JEFE — cliente, fecha, concepto y total
 
 GET    /api/config/proximo-numero-albaran   JEFE
 PUT    /api/config/proximo-numero-albaran   JEFE
@@ -759,14 +812,14 @@ npm run humo        # en taller-pwa, con la API arrancada en el 8080
 ```
 
 Las pruebas están en `e2e/`, repartidas por área: `sesion`, `pedidos`, `trabajos`,
-`albaranes`, `ajustes` y `busqueda` (`.spec.ts`), con los ayudantes comunes en `e2e/comun/`
+`albaranes`, `presupuestos`, `ajustes` y `busqueda` (`.spec.ts`), con los ayudantes comunes en `e2e/comun/`
 (`ayudantes.ts` y `datos-de-prueba.ts`) y la limpieza en `e2e/limpieza.ts`, que es el
 `globalTeardown` de `playwright.config.ts`: se ejecuta **una sola vez al final**, no al
 acabar cada fichero. Una sola área: `npx playwright test albaranes`.
 
 Abren la aplicación en el Chrome instalado (no descargan navegadores),
 entra, recorre las pantallas creando y borrando sus propios datos, y **falla si aparece
-cualquier error en la consola del navegador o cualquier excepción sin capturar**. Son 30
+cualquier error en la consola del navegador o cualquier excepción sin capturar**. Son 32
 comprobaciones: permisos por rol, pedidos, trabajos, el circuito completo hasta la firma
 del albarán, subida y descarga de fotos, el contador de albaranes, la descarga de los
 tres PDF (mirando que los primeros bytes sean `%PDF-`, porque un cuerpo de error
@@ -783,7 +836,11 @@ comprueban que el texto de un botón de solo icono sale al pasar el ratón y que
 tablet (Android táctil emulado) no sale ni con una pulsación larga. Otras cuatro
 miran el aspecto donde un descuido lo rompería sin dar error: el icono de la cuenta en
 blanco (`sesion`), el aire bajo un aviso y el gris y tamaño del DNI (`ajustes`), los
-filtros de Trabajos a 48px y el "p. ej." en cursiva (`trabajos`). Las cinco de `busqueda.spec.ts`
+filtros de Trabajos a 48px y el "p. ej." en cursiva (`trabajos`). Las dos de
+`presupuestos.spec.ts` hacen uno desde cero (avisos de lo que falta, precio del
+catálogo al elegir el material, total de 100,00 €, PDF, editar vaciando las horas,
+lista y borrado) y comprueban que Cancelar en uno nuevo no crea nada; la limpieza
+final borra los presupuestos de prueba antes que sus clientes. Las cinco de `busqueda.spec.ts`
 cubren el campo de cliente (buscar sin tildes, salir sin elegir, desplegar), los
 clientes de Ajustes por nombre, por DNI y por páginas, los materiales de Ajustes en
 todas las familias, el filtro de familia en las líneas de un trabajo, y "Todas las
@@ -983,7 +1040,11 @@ Verificado arrancando la aplicación contra PostgreSQL real:
   avisos de los campos, icono de la cuenta en blanco, filtros de Trabajos a 48px,
   ejemplos de los campos con "p. ej." y en cursiva, y texto secundario en un gris
   común más oscuro. También las horas con coma en la ficha del trabajo.
-- Todo verificado contra PostgreSQL real y en Chrome: **30 de 30** en la
+- **Presupuestos**, migración V8: desde cero, sin número, trabajador, firma ni fotos,
+  con cliente sin DNI permitido y el total siempre en el PDF. Solo el jefe, en la barra
+  detrás de Pedidos. De paso, el precio del catálogo sale al elegir el material también
+  en el albarán, y la cuenta del coste es una sola (`material/Coste`) para los dos.
+- Todo verificado contra PostgreSQL real y en Chrome: **32 de 32** en la
   comprobación de humo, y los PDF y las pantallas nuevas mirados uno a uno.
 
 ### Pendiente
