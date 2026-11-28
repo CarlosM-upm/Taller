@@ -313,6 +313,8 @@ test('el filtro por cliente solo ofrece los clientes con trabajos en cada pesta�
     expect(lista).toContain(nombres.aMedias);
     expect(lista).not.toContain(nombres.enviado);
     await pestana('Enviados');
+    // El aviso del albarán unificado es solo para el jefe.
+    await expect(page.getByText('Para generar un albarán unificado es necesario filtrar por cliente.')).toHaveCount(0);
     lista = await ofrecidos();
     expect(lista).toContain(nombres.enviado);
     expect(lista).not.toContain(nombres.aMedias);

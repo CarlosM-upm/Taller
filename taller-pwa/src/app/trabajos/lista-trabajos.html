@@ -41,6 +41,7 @@
       etiqueta="Filtrar por cliente"
       opcionTodos="Todos los clientes"
       [opciones]="clientesDelFiltro()"
+      [ayuda]="ayudaDelFiltro()"
       [valor]="clienteId()"
       (valorChange)="cambiarCliente($event)"
       [deshabilitado]="generando()"

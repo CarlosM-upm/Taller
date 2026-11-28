@@ -272,7 +272,10 @@ Campos: `numero`, `fecha`, `cliente`, `dniCliente`, `trabajadores` (varios),
   trabajos con cliente, el filtro no sale. Al cambiar de pestaña el cliente elegido se
   queda si tiene trabajos en la nueva; si no, vuelve a "Todos los clientes".
 - En la PWA, el albarán unificado se prepara en **Trabajos → Enviados filtrando por
-  un cliente** (solo el jefe): salen casillas, y **la casilla marca** el trabajo para el albarán
+  un cliente** (solo el jefe). Mientras no hay cliente elegido, debajo del filtro lo
+  explica: "Para generar un albarán unificado es necesario filtrar por cliente"
+  (pedido por el taller; el aviso es la entrada `ayuda` de `selectorCliente`). Con un
+  cliente elegido salen casillas, y **la casilla marca** el trabajo para el albarán
   mientras que **tocar el resto de la tarjeta lo abre** para editarlo, igual que sin
   filtro (decidido con el taller: antes, con filtro, tocar la tarjeta solo marcaba y
   no había forma de abrir el trabajo). La etiqueta gris **«Ya en un albarán»** solo la

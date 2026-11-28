@@ -40,6 +40,8 @@ export class SelectorCliente {
    * que hace el servidor. En los filtros no hace falta.
    */
   readonly soloConDni = input(false);
+  /** Un texto de ayuda debajo del campo, si el padre quiere explicar para qué sirve. */
+  readonly ayuda = input<string | null>(null);
 
   /** Dos direcciones: el padre escribe el valor inicial y recibe los cambios. */
   readonly valor = model<number | null>(null);
@@ -65,7 +67,7 @@ export class SelectorCliente {
     if (this.soloConDni() && this.hayAlgunoSinDni()) {
       return 'Los clientes sin DNI no se pueden elegir: se les pone en Ajustes.';
     }
-    return null;
+    return this.ayuda();
   });
 
   /** Para el autocompletado: del id al nombre que se ve en el campo. */

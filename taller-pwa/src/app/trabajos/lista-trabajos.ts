@@ -117,6 +117,17 @@ export class ListaTrabajos implements OnInit {
   }
 
   /**
+   * Debajo del filtro, en Enviados y para el jefe, mientras no haya cliente
+   * elegido: sin explicarlo no se sabe que filtrar es lo que deja juntar
+   * trabajos en un albarán (pedido por el taller).
+   */
+  readonly ayudaDelFiltro = computed(() =>
+    this.sesion.esJefe() && this.filtro() === 'ENVIADO' && this.clienteId() === null
+      ? 'Para generar un albarán unificado es necesario filtrar por cliente.'
+      : null,
+  );
+
+  /**
    * El cliente elegido se queda si también tiene trabajos en la pestaña nueva;
    * si no, se quita, porque en ella ya no se podría elegir.
    */

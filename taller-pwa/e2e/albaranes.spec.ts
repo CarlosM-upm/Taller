@@ -137,7 +137,10 @@ test('dos trabajos de un cliente se unifican en un albarán con su precio', asyn
   // Filtrar enviados por ese cliente: es lo que habilita la selección.
   await page.getByRole('link', { name: 'Trabajos' }).click();
   await page.locator('mat-button-toggle', { hasText: 'Enviados' }).click();
+  // Debajo del filtro se explica para qué sirve, hasta que se elige un cliente.
+  await expect(page.getByText('Para generar un albarán unificado es necesario filtrar por cliente.')).toBeVisible();
   await elegir(page, 'Filtrar por cliente', cliente);
+  await expect(page.getByText('Para generar un albarán unificado es necesario filtrar por cliente.')).toHaveCount(0);
 
   // Marcar los dos y generar el albarán unificado.
   const casillas = page.locator('mat-checkbox input[type="checkbox"]');
