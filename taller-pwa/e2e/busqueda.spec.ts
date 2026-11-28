@@ -1,6 +1,6 @@
-import { APIRequestContext, expect, test, request as peticionApi } from '@playwright/test';
+import { APIRequestContext, expect, test } from '@playwright/test';
 import { vigilarErrores, elegir, entrar, sesionLimpia } from './comun/ayudantes';
-import { CUENTAS, dniDePrueba } from './comun/datos-de-prueba';
+import { CUENTAS, apiDeJefe, dniDePrueba } from './comun/datos-de-prueba';
 
 /**
  * Buscar con cientos de clientes y materiales: el campo de cliente de los
@@ -11,15 +11,6 @@ import { CUENTAS, dniDePrueba } from './comun/datos-de-prueba';
  */
 
 test.beforeEach(sesionLimpia);
-
-/** Contexto de API con la sesión del jefe, y sus cabeceras. */
-async function apiDeJefe(): Promise<{ api: APIRequestContext; h: Record<string, string> }> {
-  const api = await peticionApi.newContext({ baseURL: 'http://127.0.0.1:8080' });
-  const { token } = await (await api.post('/api/login', {
-    data: { usuario: CUENTAS.jefe.usuario, contrasena: CUENTAS.jefe.contrasena },
-  })).json();
-  return { api, h: { Authorization: `Bearer ${token}` } };
-}
 
 test('el cliente se busca escribiendo o se despliega entero', async ({ page }) => {
   const errores = vigilarErrores(page);

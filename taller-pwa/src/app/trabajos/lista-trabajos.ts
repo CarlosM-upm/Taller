@@ -52,7 +52,10 @@ export class ListaTrabajos implements OnInit {
   readonly fallo = signal<string | null>(null);
   readonly filtro = signal<Filtro>('TODOS');
 
-  /** Filtro por cliente, para poder juntar sus trabajos en un solo albarán. */
+  /**
+   * Filtro por cliente, en las tres pestañas y para los dos roles. En Enviados
+   * es además lo que permite al jefe juntar sus trabajos en un solo albarán.
+   */
   readonly clienteId = signal<number | null>(null);
   readonly seleccionados = signal<Set<number>>(new Set());
   readonly generando = signal(false);
@@ -62,13 +65,25 @@ export class ListaTrabajos implements OnInit {
    * Son pocos registros y así cambiar de pestaña es instantáneo, sin que la
    * pantalla parpadee cada vez en un wifi lento.
    */
-  readonly visibles = computed(() => {
+  private readonly deLaPestana = computed(() => {
     const filtro = this.filtro();
+    const lista = this.trabajos();
+    return filtro === 'TODOS' ? lista : lista.filter((t) => t.estado === filtro);
+  });
+
+  readonly visibles = computed(() => {
     const cliente = this.clienteId();
-    let lista = this.trabajos();
-    if (filtro !== 'TODOS') lista = lista.filter((t) => t.estado === filtro);
-    if (cliente !== null) lista = lista.filter((t) => t.clienteId === cliente);
-    return lista;
+    const lista = this.deLaPestana();
+    return cliente === null ? lista : lista.filter((t) => t.clienteId === cliente);
+  });
+
+  /**
+   * En el filtro solo salen los clientes con algún trabajo en la pestaña
+   * elegida (decidido con el taller): los demás darían una lista vacía.
+   */
+  readonly clientesDelFiltro = computed(() => {
+    const conTrabajos = new Set(this.deLaPestana().map((t) => t.clienteId));
+    return this.maestros.clientes().filter((c) => conTrabajos.has(c.id));
   });
 
   /**
@@ -101,8 +116,16 @@ export class ListaTrabajos implements OnInit {
     this.seleccionados.set(new Set());
   }
 
+  /**
+   * El cliente elegido se queda si también tiene trabajos en la pestaña nueva;
+   * si no, se quita, porque en ella ya no se podría elegir.
+   */
   cambiarFiltro(filtro: Filtro): void {
     this.filtro.set(filtro);
+    const cliente = this.clienteId();
+    if (cliente !== null && !this.clientesDelFiltro().some((c) => c.id === cliente)) {
+      this.clienteId.set(null);
+    }
     this.seleccionados.set(new Set());
   }
 

@@ -265,8 +265,14 @@ Campos: `numero`, `fecha`, `cliente`, `dniCliente`, `trabajadores` (varios),
 - La **fecha es elegida** por el jefe (no automática). Si no se indica, se usa la de hoy,
   y sigue siendo editable después.
 - `firma` es una imagen (la firma del cliente), guardada en la propia entidad.
+- **Filtro por cliente en Trabajos**: en las **tres pestañas** (Todos, Sin terminar,
+  Enviados) y para **los dos roles**, y solo ofrece los clientes que tienen algún
+  trabajo **en la pestaña elegida** (decidido con el taller; antes estaba solo en
+  Enviados, solo para el jefe y con todos los clientes). Si una pestaña no tiene
+  trabajos con cliente, el filtro no sale. Al cambiar de pestaña el cliente elegido se
+  queda si tiene trabajos en la nueva; si no, vuelve a "Todos los clientes".
 - En la PWA, el albarán unificado se prepara en **Trabajos → Enviados filtrando por
-  un cliente**: salen casillas, y **la casilla marca** el trabajo para el albarán
+  un cliente** (solo el jefe): salen casillas, y **la casilla marca** el trabajo para el albarán
   mientras que **tocar el resto de la tarjeta lo abre** para editarlo, igual que sin
   filtro (decidido con el taller: antes, con filtro, tocar la tarjeta solo marcaba y
   no había forma de abrir el trabajo). La etiqueta gris **«Ya en un albarán»** solo la
@@ -825,7 +831,7 @@ acabar cada fichero. Una sola área: `npx playwright test albaranes`.
 
 Abren la aplicación en el Chrome instalado (no descargan navegadores),
 entra, recorre las pantallas creando y borrando sus propios datos, y **falla si aparece
-cualquier error en la consola del navegador o cualquier excepción sin capturar**. Son 32
+cualquier error en la consola del navegador o cualquier excepción sin capturar**. Son 33
 comprobaciones: permisos por rol, pedidos, trabajos, el circuito completo hasta la firma
 del albarán, subida y descarga de fotos, el contador de albaranes, la descarga de los
 tres PDF (mirando que los primeros bytes sean `%PDF-`, porque un cuerpo de error
@@ -842,7 +848,11 @@ comprueban que el texto de un botón de solo icono sale al pasar el ratón y que
 tablet (Android táctil emulado) no sale ni con una pulsación larga. Otras cuatro
 miran el aspecto donde un descuido lo rompería sin dar error: el icono de la cuenta en
 blanco (`sesion`), el aire bajo un aviso y el gris y tamaño del DNI (`ajustes`), los
-filtros de Trabajos a 48px y el "p. ej." en cursiva (`trabajos`). Las dos de
+filtros de Trabajos a 48px y el "p. ej." en cursiva (`trabajos`). Otra de `trabajos`
+crea por la API un cliente con un trabajo a medias, otro con uno enviado y otro sin
+trabajos, y comprueba como tablet qué clientes ofrece el filtro en cada pestaña y que
+el elegido se queda o se quita al cambiar. Para crear datos por la API está
+`apiDeJefe()` en `e2e/comun/datos-de-prueba.ts`. Las dos de
 `presupuestos.spec.ts` hacen uno desde cero (avisos de lo que falta, precio del
 catálogo al elegir el material, total de 100,00 €, PDF, editar vaciando las horas,
 lista y borrado) y comprueban que Cancelar en uno nuevo no crea nada; la limpieza
@@ -1050,7 +1060,11 @@ Verificado arrancando la aplicación contra PostgreSQL real:
   con cliente sin DNI permitido y el total siempre en el PDF. Solo el jefe, en la barra
   detrás de Pedidos. De paso, el precio del catálogo sale al elegir el material también
   en el albarán, y la cuenta del coste es una sola (`material/Coste`) para los dos.
-- Todo verificado contra PostgreSQL real y en Chrome: **32 de 32** en la
+- **Trabajos**: filtro por cliente en las tres pestañas y para los dos roles, solo con
+  los clientes que tienen trabajos en la pestaña; con un cliente filtrado en Enviados,
+  la casilla marca para el albarán unificado y la tarjeta abre el trabajo; y «Ya en un
+  albarán» solo lo ve el jefe.
+- Todo verificado contra PostgreSQL real y en Chrome: **33 de 33** en la
   comprobación de humo, y los PDF y las pantallas nuevas mirados uno a uno.
 
 ### Pendiente

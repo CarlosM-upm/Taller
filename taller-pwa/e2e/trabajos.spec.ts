@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { vigilarErrores, imagenCargada, borrarYConfirmar, elegir, primerMaterial, entrar, cambiarA, firmarEnLienzo, etiquetaDeFirmaEnLista, sesionLimpia } from './comun/ayudantes';
-import { CUENTAS, dniDePrueba, anadirCliente, crearMaestrosDePrueba } from './comun/datos-de-prueba';
+import { CUENTAS, apiDeJefe, dniDePrueba, anadirCliente, crearMaestrosDePrueba } from './comun/datos-de-prueba';
 
 /**
  * Trabajos: de borrador a enviado, la firma en la obra, el filtro de enviados
@@ -254,4 +254,78 @@ test('el ejemplo de dentro de un campo no parece un dato escrito', async ({ page
   await expect(horas).toHaveAttribute('placeholder', /^p\. ej\. /);
   const estilo = await horas.evaluate((campo) => getComputedStyle(campo, '::placeholder').fontStyle);
   expect(estilo).toBe('italic');
+});
+
+/**
+ * Por la API: un cliente con un trabajo a medias, otro con uno enviado y otro
+ * sin trabajos, más lo necesario para poder enviar. Los clientes, el
+ * trabajador y el catálogo los borra la limpieza final; los trabajos, borrar().
+ */
+async function clientesConTrabajos(marca: number) {
+  const { api, h } = await apiDeJefe();
+  const crear = async (url: string, data: object) => (await api.post(url, { headers: h, data })).json();
+  const nombres = {
+    aMedias: `PRUEBA-HUMO Filtro a medias ${marca}`,
+    enviado: `PRUEBA-HUMO Filtro enviado ${marca}`,
+    sinTrabajos: `PRUEBA-HUMO Filtro sin trabajos ${marca}`,
+  };
+  const conBorrador = await crear('/api/clientes', { nombre: nombres.aMedias, dni: dniDePrueba() });
+  const conEnviado = await crear('/api/clientes', { nombre: nombres.enviado, dni: dniDePrueba() });
+  await crear('/api/clientes', { nombre: nombres.sinTrabajos, dni: dniDePrueba() });
+  const trabajador = await crear('/api/trabajadores', { nombre: `PRUEBA-HUMO Ana filtro ${marca}` });
+  const familia = await crear('/api/familias-material', { nombre: `PRUEBA-HUMO Familia filtro ${marca}` });
+  const material = await crear('/api/catalogo', {
+    familiaId: familia.id, nombre: `PRUEBA-HUMO Material filtro ${marca}`, unidad: 'm',
+    precio: 1, porcentajeExtra: 0, transporte: 0,
+  });
+  const borrador = await crear('/api/trabajos', { clienteId: conBorrador.id, descripcion: 'A medias' });
+  const enviado = await crear('/api/trabajos', {
+    clienteId: conEnviado.id, trabajadorId: trabajador.id, descripcion: 'Enviado',
+    materiales: [{ catalogoId: material.id, cantidad: 1 }], horas: 1,
+  });
+  await api.post(`/api/trabajos/${enviado.id}/enviar`, { headers: h });
+  const borrar = async () => {
+    for (const t of [borrador, enviado]) await api.delete(`/api/trabajos/${t.id}`, { headers: h });
+    await api.dispose();
+  };
+  return { nombres, borrar };
+}
+
+test('el filtro por cliente solo ofrece los clientes con trabajos en cada pestaña', async ({ page }) => {
+  const errores = vigilarErrores(page);
+  const { nombres, borrar } = await clientesConTrabajos(Date.now());
+  const pestana = (texto: string) => page.locator('mat-button-toggle', { hasText: texto }).click();
+  const ofrecidos = async () => {
+    await page.getByLabel('Ver todos los clientes').click();
+    const textos = await page.getByRole('option').allInnerTexts();
+    await page.keyboard.press('Escape');
+    return textos;
+  };
+  try {
+    // También en la tablet (decidido con el taller), y en las tres pestañas.
+    await entrar(page, CUENTAS.tablet);
+    await page.getByRole('link', { name: 'Trabajos' }).click();
+    let lista = await ofrecidos();
+    expect(lista).toEqual(expect.arrayContaining([nombres.aMedias, nombres.enviado]));
+    expect(lista).not.toContain(nombres.sinTrabajos);
+    await pestana('Sin terminar');
+    lista = await ofrecidos();
+    expect(lista).toContain(nombres.aMedias);
+    expect(lista).not.toContain(nombres.enviado);
+    await pestana('Enviados');
+    lista = await ofrecidos();
+    expect(lista).toContain(nombres.enviado);
+    expect(lista).not.toContain(nombres.aMedias);
+
+    // Al cambiar de pestaña el cliente se queda si tiene trabajos en ella; si no, se quita.
+    await pestana('Todos');
+    await elegir(page, 'Filtrar por cliente', nombres.aMedias);
+    await pestana('Sin terminar');
+    await expect(page.getByLabel('Filtrar por cliente')).toHaveValue(nombres.aMedias);
+    await pestana('Enviados');
+    await expect(page.getByLabel('Filtrar por cliente')).toHaveValue('');
+  } finally {
+    await borrar();
+  }
+  expect(errores, `Errores en el navegador:\n${errores.join('\n')}`).toEqual([]);
 });

@@ -32,13 +32,15 @@
     <mat-button-toggle value="ENVIADO">Enviados</mat-button-toggle>
   </mat-button-toggle-group>
 
-  <!-- Filtrar por cliente es lo que permite juntar sus trabajos en un albarán
-       único: hasta no elegir uno no se puede seleccionar nada. -->
-  @if (filtro() === 'ENVIADO' && sesion.esJefe()) {
+  <!-- En las tres pestañas y para los dos roles, solo con los clientes que
+       tienen trabajos en la pestaña. Sin ninguno, no sale: no habría nada que
+       elegir. En Enviados, elegir un cliente es además lo que deja al jefe
+       juntar sus trabajos en un albarán único. -->
+  @if (clientesDelFiltro().length > 0) {
     <app-selector-cliente
       etiqueta="Filtrar por cliente"
       opcionTodos="Todos los clientes"
-      [opciones]="maestros.clientes()"
+      [opciones]="clientesDelFiltro()"
       [valor]="clienteId()"
       (valorChange)="cambiarCliente($event)"
       [deshabilitado]="generando()"

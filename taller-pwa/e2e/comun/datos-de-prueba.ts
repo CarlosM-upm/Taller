@@ -1,4 +1,4 @@
-import { expect, Page } from '@playwright/test';
+import { APIRequestContext, expect, Page, request as peticionApi } from '@playwright/test';
 import { join } from 'node:path';
 import { elegir } from './ayudantes';
 
@@ -6,6 +6,18 @@ import { elegir } from './ayudantes';
 
 /** Imagen real (PNG de 64x64) para las pruebas de subida. */
 export const FOTO = join(__dirname, '..', 'ficheros', 'foto-prueba.png');
+
+/**
+ * Contexto de API con la sesión del jefe, y sus cabeceras. Para crear por la API
+ * los datos de una prueba cuando lo que se prueba no son las altas.
+ */
+export async function apiDeJefe(): Promise<{ api: APIRequestContext; h: Record<string, string> }> {
+  const api = await peticionApi.newContext({ baseURL: 'http://127.0.0.1:8080' });
+  const { token } = await (await api.post('/api/login', {
+    data: { usuario: CUENTAS.jefe.usuario, contrasena: CUENTAS.jefe.contrasena },
+  })).json();
+  return { api, h: { Authorization: `Bearer ${token}` } };
+}
 
 export const CUENTAS = {
   jefe: { usuario: 'jefe', contrasena: 'jefe123' },
