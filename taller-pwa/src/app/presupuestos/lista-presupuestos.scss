@@ -1,0 +1,55 @@
+.presupuesto {
+  margin-bottom: 12px;
+  cursor: pointer;
+}
+
+.cliente {
+  font-weight: 500;
+  font-size: 1.05rem;
+}
+
+.fecha {
+  color: var(--mat-sys-on-surface-variant);
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+.descripcion {
+  margin: 8px 0;
+  // Dos líneas como mucho: la lista debe poder recorrerse de un vistazo.
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.pie {
+  color: var(--mat-sys-on-surface-variant);
+  font-size: 0.9rem;
+}
+
+// Lo que se busca de un vistazo en un presupuesto: cuánto sale.
+.total {
+  color: var(--mat-sys-on-surface);
+  font-weight: 600;
+  font-size: 1rem;
+}
+
+.icono-pie {
+  font-size: 18px;
+  width: 18px;
+  height: 18px;
+}
+
+.tarjeta-fallo {
+  border-left: 4px solid var(--mat-sys-error);
+}
+
+// Flotante sobre la lista, por encima de la navegación inferior.
+.flotante {
+  position: fixed;
+  right: 20px;
+  bottom: calc(80px + env(safe-area-inset-bottom));
+  z-index: 5;
+}

@@ -1,0 +1,192 @@
+@if (cargando() || ocupado()) {
+  <mat-progress-bar mode="indeterminate" />
+}
+
+<div class="contenedor">
+  <div class="fila cabecera">
+    <a matIconButton routerLink="/presupuestos" aria-label="Volver" matTooltip="Volver">
+      <mat-icon>arrow_back</mat-icon>
+    </a>
+    <h2 class="crece">{{ esNuevo() ? 'Nuevo presupuesto' : 'Presupuesto' }}</h2>
+
+    @if (presupuesto() && !editando()) {
+      <button
+        matIconButton
+        aria-label="Descargar PDF del presupuesto"
+        matTooltip="Descargar PDF del presupuesto"
+        [disabled]="ocupado()"
+        (click)="descargarPdf()"
+      >
+        <mat-icon>picture_as_pdf</mat-icon>
+      </button>
+      <button matIconButton aria-label="Editar" matTooltip="Editar" [disabled]="ocupado()" (click)="empezarEdicion()">
+        <mat-icon>edit</mat-icon>
+      </button>
+      <button matIconButton aria-label="Borrar" matTooltip="Borrar" [disabled]="ocupado()" (click)="borrar()">
+        <mat-icon>delete</mat-icon>
+      </button>
+    }
+  </div>
+
+  @if (fallo()) {
+    <mat-card class="tarjeta-fallo">
+      <mat-card-content>
+        <p class="fila">
+          <mat-icon>cloud_off</mat-icon>
+          <span class="crece">{{ fallo() }}</span>
+        </p>
+        <div class="fila-fin">
+          <button matButton (click)="cargar()">Reintentar</button>
+        </div>
+      </mat-card-content>
+    </mat-card>
+  } @else if (editando()) {
+    <mat-card>
+      <mat-card-content>
+        <form (ngSubmit)="guardar()">
+          <mat-form-field appearance="outline">
+            <mat-label>Fecha</mat-label>
+            <input matInput name="fecha" type="date" [ngModel]="fecha()" (ngModelChange)="fecha.set($event)" [disabled]="ocupado()" />
+          </mat-form-field>
+
+          <!-- Sin soloConDni: a un presupuesto le vale un cliente sin DNI. -->
+          <app-selector-cliente
+            etiqueta="Cliente"
+            [opciones]="maestros.clientes()"
+            [(valor)]="clienteId"
+            [deshabilitado]="ocupado()"
+          />
+          @if (errores()['clienteId']) {
+            <p class="error-campo">{{ errores()['clienteId'] }}</p>
+          }
+
+          <mat-form-field appearance="outline">
+            <mat-label>Descripción</mat-label>
+            <textarea matInput name="descripcion" rows="4" [ngModel]="descripcion()" (ngModelChange)="descripcion.set($event)" [disabled]="ocupado()"></textarea>
+            <!-- Un aviso y no un mat-error: Material solo enseña mat-error si el
+                 campo es inválido, y aquí lo decide la ficha, no el campo. -->
+            @if (errores()['descripcion']) {
+              <mat-hint class="aviso">{{ errores()['descripcion'] }}</mat-hint>
+            } @else {
+              <mat-hint>Es el concepto que sale en el PDF.</mat-hint>
+            }
+          </mat-form-field>
+
+          <h3 class="titulo-seccion">Materiales y precios</h3>
+          <app-filas-materiales
+            [lineasIniciales]="presupuesto()?.materiales ?? []"
+            [conPrecio]="true"
+            [deshabilitado]="ocupado()"
+            (cambio)="materiales.set($event)"
+          />
+
+          <div class="fila-precios">
+            <mat-form-field appearance="outline">
+              <mat-label>Horas</mat-label>
+              <input matInput name="horas" type="text" inputmode="decimal" placeholder="p. ej. 12,5"
+                     [ngModel]="horas()" (ngModelChange)="horas.set($event)" [disabled]="ocupado()" />
+              <span matTextSuffix>h</span>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline">
+              <mat-label>Precio por hora</mat-label>
+              <input matInput name="precioHora" type="text" inputmode="decimal" placeholder="p. ej. 28"
+                     [ngModel]="precioHora()" (ngModelChange)="precioHora.set($event)" [disabled]="ocupado()" />
+              <span matTextSuffix>€</span>
+            </mat-form-field>
+          </div>
+
+          <!-- El coste sumado NO se edita: es la suma de lo de arriba y se
+               recalcula al teclear. -->
+          <div class="resumen-coste">
+            <div class="linea-coste">
+              <span>Materiales y mano de obra</span>
+              <strong>{{ costeSumadoEnVivo() | number: '1.2-2' }} €</strong>
+            </div>
+
+            <mat-form-field appearance="outline" class="extra">
+              <mat-label>Añadir al coste</mat-label>
+              <input matInput name="importeExtra" type="text" inputmode="decimal" placeholder="p. ej. 45,50"
+                     [ngModel]="importeExtra()" (ngModelChange)="importeExtra.set($event)" [disabled]="ocupado()" />
+              <span matTextSuffix>€</span>
+              <mat-hint>Desplazamiento, un extra pactado… En negativo, un descuento.</mat-hint>
+            </mat-form-field>
+
+            <div class="linea-coste total">
+              <span>TOTAL</span>
+              <strong>{{ costeTotalEnVivo() | number: '1.2-2' }} €</strong>
+            </div>
+            <p class="nota-pdf">El total sale siempre en el PDF; el desglose, no.</p>
+          </div>
+
+          <div class="fila-fin acciones">
+            <button matButton type="button" [disabled]="ocupado()" (click)="cancelar()">Cancelar</button>
+            <!-- Nuevo: siempre se puede guardar. Editando, como en las otras
+                 fichas: "Sin cambios" hasta que se toca algo. -->
+            @if (esNuevo()) {
+              <button matButton="filled" type="submit" [disabled]="ocupado()">Guardar presupuesto</button>
+            } @else if (hayCambios()) {
+              <button matButton="filled" type="submit" [disabled]="ocupado()">Guardar</button>
+            } @else {
+              <button matButton type="submit" disabled>Sin cambios</button>
+            }
+          </div>
+        </form>
+      </mat-card-content>
+    </mat-card>
+  } @else if (presupuesto(); as p) {
+    <mat-card>
+      <mat-card-content>
+        <div class="dato">
+          <span class="etiqueta">Fecha</span>
+          <span class="valor">{{ p.fecha | date: 'dd/MM/yyyy' }}</span>
+        </div>
+        <div class="dato">
+          <span class="etiqueta">Cliente</span>
+          <span class="valor destacado">{{ p.cliente }}</span>
+        </div>
+        <div class="dato">
+          <span class="etiqueta">DNI del cliente</span>
+          <span class="valor">{{ p.dniCliente || '—' }}</span>
+        </div>
+        <div class="dato">
+          <span class="etiqueta">Descripción</span>
+          <span class="valor">{{ p.descripcion }}</span>
+        </div>
+        <div class="dato">
+          <span class="etiqueta">Materiales</span>
+          <span class="valor">
+            @if (p.materiales.length === 0) { — } @else {
+              @for (linea of p.materiales; track linea.id) {
+                <span class="linea-material">
+                  {{ linea.nombre }} &times; {{ linea.cantidad | number: '1.0-2' }} {{ linea.unidad || 'ud' }}
+                  @if (linea.precio !== null && linea.precio !== undefined) {
+                    · {{ linea.precio | number: '1.2-2' }} €/{{ linea.unidad || 'ud' }}
+                  }
+                </span>
+              }
+            }
+          </span>
+        </div>
+        <div class="dato">
+          <span class="etiqueta">Horas</span>
+          <span class="valor">
+            @if (p.horas !== null) { {{ p.horas | number: '1.0-2' }} h } @else { — }
+            @if (p.precioHora !== null) { · {{ p.precioHora | number: '1.2-2' }} €/h }
+          </span>
+        </div>
+        <div class="dato">
+          <span class="etiqueta">Total</span>
+          <span class="valor destacado">
+            {{ p.costeTotal | number: '1.2-2' }} €
+            <small>
+              <!-- Un descuento se lee como resta, no como "+ -15". -->
+              ({{ p.costeSumado | number: '1.2-2' }} €@if ((p.importeExtra ?? 0) > 0) { + {{ p.importeExtra | number: '1.2-2' }} €}@else if ((p.importeExtra ?? 0) < 0) { − {{ (p.importeExtra ?? 0) * -1 | number: '1.2-2' }} €})
+              · sale en el PDF
+            </small>
+          </span>
+        </div>
+      </mat-card-content>
+    </mat-card>
+  }
+</div>

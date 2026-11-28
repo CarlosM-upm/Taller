@@ -1,0 +1,58 @@
+@if (cargando()) {
+  <mat-progress-bar mode="indeterminate" />
+}
+
+<div class="contenedor">
+  <div class="fila cabecera">
+    <h2 class="crece">Presupuestos</h2>
+    <button
+      matIconButton
+      aria-label="Recargar"
+      matTooltip="Recargar"
+      [disabled]="cargando()"
+      (click)="cargar()"
+    >
+      <mat-icon>refresh</mat-icon>
+    </button>
+  </div>
+
+  @if (fallo()) {
+    <mat-card class="tarjeta-fallo">
+      <mat-card-content>
+        <p class="fila">
+          <mat-icon>cloud_off</mat-icon>
+          <span class="crece">{{ fallo() }}</span>
+        </p>
+        <div class="fila-fin">
+          <button matButton (click)="cargar()">Reintentar</button>
+        </div>
+      </mat-card-content>
+    </mat-card>
+  } @else if (!cargando() && presupuestos().length === 0) {
+    <app-estado-vacio icono="request_quote" titulo="Todavía no hay presupuestos"
+                      texto="Lo que podría costar un trabajo, para dárselo al cliente antes de hacerlo.">
+      <a matButton="filled" routerLink="/presupuestos/nuevo"><mat-icon>add</mat-icon> Nuevo presupuesto</a>
+    </app-estado-vacio>
+  } @else {
+    @for (presupuesto of presupuestos(); track presupuesto.id) {
+      <mat-card class="presupuesto" [routerLink]="['/presupuestos', presupuesto.id]">
+        <mat-card-content>
+          <div class="fila">
+            <span class="cliente crece">{{ presupuesto.cliente }}</span>
+            <span class="fecha">{{ presupuesto.fecha | date: 'dd/MM/yyyy' }}</span>
+          </div>
+          <p class="descripcion">{{ presupuesto.descripcion }}</p>
+          <div class="fila pie">
+            <span class="crece"></span>
+            <span class="total">{{ presupuesto.costeTotal | number: '1.2-2' }} €</span>
+            <mat-icon class="icono-pie">chevron_right</mat-icon>
+          </div>
+        </mat-card-content>
+      </mat-card>
+    }
+  }
+</div>
+
+<a matFab class="flotante" routerLink="/presupuestos/nuevo" aria-label="Nuevo presupuesto">
+  <mat-icon>add</mat-icon>
+</a>

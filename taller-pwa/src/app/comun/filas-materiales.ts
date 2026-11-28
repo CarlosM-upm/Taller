@@ -9,6 +9,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { Maestros } from '../nucleo/maestros';
 import { MaterialCatalogo, MaterialLinea } from '../nucleo/modelos';
+import { PreciosCatalogo } from '../nucleo/precios-catalogo';
 import { normalizar } from '../nucleo/busqueda';
 
 /** Una fila mientras se edita: los números, como TEXTO. */
@@ -86,6 +87,7 @@ interface GrupoFamilia {
 })
 export class FilasMateriales implements OnInit {
   protected readonly maestros = inject(Maestros);
+  private readonly precios = inject(PreciosCatalogo);
 
   /** Se leen UNA vez, al crear el componente. Ver el comentario de la clase. */
   readonly lineasIniciales = input<MaterialLinea[]>([]);
@@ -107,6 +109,7 @@ export class FilasMateriales implements OnInit {
 
   ngOnInit(): void {
     this.maestros.asegurarCargados();
+    if (this.conPrecio()) this.precios.cargar();
     const iniciales = this.lineasIniciales();
     for (const linea of iniciales) {
       if (linea.catalogoId && linea.nombre) this.nombresIniciales.set(linea.catalogoId, linea.nombre);
@@ -192,7 +195,19 @@ export class FilasMateriales implements OnInit {
   }
 
   cambiarValor(indice: number, valor: string | number | null): void {
-    this.actualizar(indice, (fila) => ({ ...fila, valor }));
+    this.actualizar(indice, (fila) => ({ ...fila, valor, precio: this.precioAlElegir(fila, valor) }));
+  }
+
+  /**
+   * En una línea con precio, al elegir un material se pone el precio del
+   * catálogo (el jefe lo puede cambiar después). Así el total se ve mientras
+   * se prepara. Al cambiar de material se cambia también: el precio era del
+   * otro. Mientras se escribe, o si el catálogo no tiene precio, no se toca.
+   */
+  private precioAlElegir(fila: Fila, valor: string | number | null): string {
+    if (!this.conPrecio() || typeof valor !== 'number' || valor === fila.valor) return fila.precio;
+    const precio = this.precios.de(valor);
+    return precio === null ? fila.precio : texto(precio);
   }
 
   /** Solo cambia lo que se ve en la lista: las líneas que se emiten no cambian. */

@@ -211,6 +211,41 @@ export interface AlbaranCambios {
   incluirTotal?: boolean;
 }
 
+// --- Presupuestos (solo jefe) ----------------------------------------------
+
+/**
+ * Lo que podría costar un trabajo. Como un albarán, pero creado desde cero y
+ * sin número, trabajador, firma ni fotos (decidido con el taller).
+ */
+export interface Presupuesto {
+  id: number;
+  fecha: string;
+  clienteId: number;
+  cliente: string;
+  /** El del cliente, si lo tiene: un presupuesto admite clientes sin DNI. */
+  dniCliente: string | null;
+  descripcion: string;
+  horas: number | null;
+  materiales: MaterialLinea[];
+  precioHora: number | null;
+  /** Materiales + mano de obra. Lo calcula el servidor. */
+  costeSumado: number;
+  importeExtra: number | null;
+  /** costeSumado + importeExtra. Sale siempre en el PDF. */
+  costeTotal: number;
+}
+
+/** El presupuesto entero: para crearlo y para guardarlo (lo sustituye todo). */
+export interface PresupuestoDatos {
+  fecha: string;
+  clienteId: number | null;
+  descripcion: string;
+  horas: number | null;
+  materiales: MaterialLinea[];
+  precioHora: number | null;
+  importeExtra: number | null;
+}
+
 // --- Configuración ---------------------------------------------------------
 
 export interface ProximoNumero {

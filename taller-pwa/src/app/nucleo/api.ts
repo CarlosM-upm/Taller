@@ -13,6 +13,8 @@ import {
   FamiliaMaterial,
   MaterialCatalogo,
   MaterialCatalogoConPrecio,
+  Presupuesto,
+  PresupuestoDatos,
   Pedido,
   PedidoCambios,
   PedidoNuevo,
@@ -307,6 +309,33 @@ export class ApiTaller {
   /** El documento que se imprime y se archiva. */
   urlPdfAlbaran(id: number): string {
     return `/api/albaranes/${id}/pdf`;
+  }
+
+  // --- Presupuestos (solo jefe) --------------------------------------------
+
+  presupuestos(): Observable<Presupuesto[]> {
+    return this.http.get<Presupuesto[]>('/api/presupuestos');
+  }
+
+  presupuesto(id: number): Observable<Presupuesto> {
+    return this.http.get<Presupuesto>(`/api/presupuestos/${id}`);
+  }
+
+  crearPresupuesto(datos: PresupuestoDatos): Observable<Presupuesto> {
+    return this.http.post<Presupuesto>('/api/presupuestos', datos);
+  }
+
+  /** PUT: lo sustituye entero, así un campo vaciado se guarda vacío. */
+  guardarPresupuesto(id: number, datos: PresupuestoDatos): Observable<Presupuesto> {
+    return this.http.put<Presupuesto>(`/api/presupuestos/${id}`, datos);
+  }
+
+  borrarPresupuesto(id: number): Observable<void> {
+    return this.http.delete<void>(`/api/presupuestos/${id}`);
+  }
+
+  urlPdfPresupuesto(id: number): string {
+    return `/api/presupuestos/${id}/pdf`;
   }
 
   // --- Configuración (solo jefe) -------------------------------------------

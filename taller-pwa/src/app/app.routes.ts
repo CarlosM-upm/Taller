@@ -59,6 +59,19 @@ export const routes: Routes = [
         loadComponent: () => import('./albaranes/detalle-albaran').then((m) => m.DetalleAlbaran),
       },
       {
+        path: 'presupuestos',
+        canActivate: [guardiaJefe],
+        loadComponent: () =>
+          import('./presupuestos/lista-presupuestos').then((m) => m.ListaPresupuestos),
+      },
+      {
+        // También /presupuestos/nuevo: la misma ficha, empezando ya en edición.
+        path: 'presupuestos/:id',
+        canActivate: [guardiaJefe],
+        loadComponent: () =>
+          import('./presupuestos/detalle-presupuesto').then((m) => m.DetallePresupuesto),
+      },
+      {
         path: 'configuracion',
         canActivate: [guardiaJefe],
         loadComponent: () => import('./configuracion/configuracion').then((m) => m.Configuracion),

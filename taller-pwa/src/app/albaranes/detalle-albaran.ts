@@ -18,7 +18,7 @@ import { Descargas } from '../nucleo/descargas';
 import { Maestros } from '../nucleo/maestros';
 import { Albaran, MaterialLinea } from '../nucleo/modelos';
 import { aNumero, aTexto, redondear } from '../nucleo/numeros';
-import { costeSumado } from './coste-en-vivo';
+import { costeSumado } from '../comun/coste-en-vivo';
 import { confirmar } from '../comun/dialogo-confirmar';
 import { FilasMateriales } from '../comun/filas-materiales';
 import { LienzoFirma } from '../comun/lienzo-firma';

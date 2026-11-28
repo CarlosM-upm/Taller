@@ -24,12 +24,29 @@ export default async function limpieza() {
     const { token } = await entrada.json();
     const cabeceras = { Authorization: `Bearer ${token}` };
 
-    // Los materiales antes que sus familias: una familia con materiales no se borra.
+    // Los presupuestos antes que sus clientes, y los materiales antes que sus
+    // familias: un cliente con presupuestos o una familia con materiales no se borran.
+    await borrarPresupuestosDePrueba(api, cabeceras);
     for (const recurso of ['catalogo', 'clientes', 'trabajadores', 'familias-material']) {
       await borrarLasDePrueba(api, recurso, cabeceras);
     }
   } finally {
     await api.dispose();
+  }
+}
+
+/**
+ * Los presupuestos no tienen nombre: se reconocen por el cliente. Si una prueba
+ * falla a mitad y se deja uno, sin esto su cliente no se podría borrar.
+ */
+async function borrarPresupuestosDePrueba(api: APIRequestContext, cabeceras: Record<string, string>) {
+  const respuesta = await api.get('/api/presupuestos', { headers: cabeceras });
+  if (!respuesta.ok()) return;
+  const deUnaPrueba = (await respuesta.json()).filter((p: { cliente: unknown }) =>
+    String(p.cliente).startsWith('PRUEBA-HUMO'),
+  );
+  for (const presupuesto of deUnaPrueba) {
+    await api.delete(`/api/presupuestos/${presupuesto.id}`, { headers: cabeceras });
   }
 }
 

@@ -14,15 +14,17 @@ test('la API está en marcha', async ({ request }) => {
   ).toBe(401);
 });
 
-test('el jefe ve los cuatro apartados y el trabajador solo dos', async ({ page }) => {
+test('el jefe ve los cinco apartados y el trabajador solo dos', async ({ page }) => {
   const errores = vigilarErrores(page);
 
   await entrar(page, CUENTAS.jefe);
-  // La dirección sola abre Trabajos, aunque en la barra vaya segundo.
+  // La dirección sola abre Trabajos, aunque en la barra vaya tercero.
   await page.goto('/');
   await expect(page).toHaveURL(/\/trabajos$/, { timeout: 10_000 });
   await expect(page.getByRole('heading', { name: 'Trabajos' })).toBeVisible();
   await expect(page.locator('nav.navegacion a').first()).toContainText('Pedidos');
+  // Presupuestos, justo detrás de Pedidos (a petición del taller).
+  await expect(page.locator('nav.navegacion a').nth(1)).toContainText('Presupuestos');
   await expect(page.getByRole('link', { name: 'Pedidos' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Trabajos' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Albaranes' })).toBeVisible();
@@ -36,6 +38,7 @@ test('el jefe ve los cuatro apartados y el trabajador solo dos', async ({ page }
   await entrar(page, CUENTAS.tablet);
   await expect(page.getByRole('link', { name: 'Pedidos' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Trabajos' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Presupuestos' })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Albaranes' })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Ajustes' })).toHaveCount(0);
 

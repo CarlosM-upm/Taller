@@ -44,6 +44,8 @@ export class Armazon {
    */
   private readonly todos: Apartado[] = [
     { ruta: '/pedidos', texto: 'Pedidos', icono: 'assignment', soloJefe: false },
+    // Detrás de Pedidos, a petición del taller: el presupuesto va antes que el trabajo.
+    { ruta: '/presupuestos', texto: 'Presupuestos', icono: 'request_quote', soloJefe: true },
     { ruta: '/trabajos', texto: 'Trabajos', icono: 'build', soloJefe: false },
     { ruta: '/albaranes', texto: 'Albaranes', icono: 'receipt_long', soloJefe: true },
     { ruta: '/configuracion', texto: 'Ajustes', icono: 'settings', soloJefe: true },

@@ -1,0 +1,95 @@
+.dato {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 0;
+
+  & + .dato {
+    border-top: 1px solid var(--mat-sys-outline-variant);
+  }
+}
+
+.etiqueta {
+  font-size: 0.8rem;
+  color: var(--mat-sys-on-surface-variant);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.valor {
+  font-size: 1rem;
+  white-space: pre-wrap;
+}
+
+.destacado {
+  font-size: 1.15rem;
+  font-weight: 500;
+}
+
+.linea-material {
+  display: block;
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.acciones {
+  margin-top: 16px;
+}
+
+.tarjeta-fallo {
+  border-left: 4px solid var(--mat-sys-error);
+}
+
+/* Horas y precio por hora en la misma fila, como en el albarán: son dos
+   números cortos que se leen juntos. */
+.fila-precios {
+  display: flex;
+  gap: 12px;
+
+  mat-form-field {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+}
+
+.resumen-coste {
+  margin-top: 8px;
+  padding: 12px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.04);
+
+  .extra {
+    width: 100%;
+    margin-top: 8px;
+  }
+}
+
+.linea-coste {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 4px 0;
+
+  /* El total destacado y separado: es el número que se busca. */
+  &.total {
+    margin-top: 8px;
+    padding-top: 10px;
+    border-top: 2px solid rgba(0, 0, 0, 0.3);
+    font-size: 18px;
+  }
+}
+
+.aviso {
+  color: var(--mat-sys-error);
+}
+
+.nota-pdf {
+  margin: 4px 0 0;
+  color: var(--mat-sys-on-surface-variant);
+  font-size: 0.85rem;
+}

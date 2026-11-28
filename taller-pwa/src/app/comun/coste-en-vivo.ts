@@ -2,11 +2,12 @@ import { MaterialLinea } from '../nucleo/modelos';
 import { redondear } from '../nucleo/numeros';
 
 /**
- * Materiales más mano de obra, mientras el jefe teclea los precios.
+ * Materiales más mano de obra, mientras el jefe teclea los precios de un
+ * albarán o de un presupuesto.
  *
- * Repite la misma aritmética que el servidor (RespuestaAlbaran), redondeo por
+ * Repite la misma aritmética que el servidor (material/Coste), redondeo por
  * línea incluido, para que vea el total al momento. Manda el del servidor: al
- * guardar, el albarán se recarga con el suyo.
+ * guardar, el documento se recarga con el suyo.
  */
 export function costeSumado(
   materiales: MaterialLinea[],
