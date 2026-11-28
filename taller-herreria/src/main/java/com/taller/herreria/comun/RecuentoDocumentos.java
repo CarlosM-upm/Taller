@@ -12,12 +12,18 @@ public final class RecuentoDocumentos {
 
     private RecuentoDocumentos() { }
 
-    /** Vacío si no tiene ninguno. */
+    /** Vacío si no tiene ninguno. Sin presupuestos: el trabajador no tiene. */
     public static String texto(long pedidos, long trabajos, long albaranes) {
+        return texto(pedidos, trabajos, albaranes, 0);
+    }
+
+    /** Con los presupuestos, que solo tiene el cliente. Vacío si no tiene ninguno. */
+    public static String texto(long pedidos, long trabajos, long albaranes, long presupuestos) {
         List<String> partes = new ArrayList<>();
         anadir(partes, pedidos, " pedido", " pedidos");
         anadir(partes, trabajos, " trabajo", " trabajos");
         anadir(partes, albaranes, " albarán", " albaranes");
+        anadir(partes, presupuestos, " presupuesto", " presupuestos");
         return String.join(", ", partes);
     }
 

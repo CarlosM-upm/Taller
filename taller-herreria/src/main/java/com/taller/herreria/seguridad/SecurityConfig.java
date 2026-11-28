@@ -65,6 +65,8 @@ public class SecurityConfig {
 
                 // Solo JEFE: albaranes (incluida su creación desde el trabajo) y configuración
                 .requestMatchers("/api/albaranes/**").hasRole("JEFE")
+                // Presupuestos: solo el jefe, como los albaranes (llevan precios)
+                .requestMatchers("/api/presupuestos/**").hasRole("JEFE")
                 .requestMatchers("/api/trabajos/*/albaran").hasRole("JEFE")
                 .requestMatchers("/api/config/**").hasRole("JEFE")
 

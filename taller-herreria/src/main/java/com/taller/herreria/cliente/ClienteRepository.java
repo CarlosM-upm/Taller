@@ -33,4 +33,7 @@ public interface ClienteRepository extends JpaRepository<Cliente, Long> {
 
     @Query("select count(a) from Albaran a where a.cliente.id = :id")
     long contarAlbaranes(@Param("id") Long id);
+
+    @Query("select count(p) from Presupuesto p where p.cliente.id = :id")
+    long contarPresupuestos(@Param("id") Long id);
 }

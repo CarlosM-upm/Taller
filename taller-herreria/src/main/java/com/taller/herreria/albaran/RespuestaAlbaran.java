@@ -1,6 +1,7 @@
 package com.taller.herreria.albaran;
 
 import com.taller.herreria.albaran.dto.AlbaranResponse;
+import com.taller.herreria.material.Coste;
 import com.taller.herreria.material.Material;
 import com.taller.herreria.material.MaterialRepository;
 import com.taller.herreria.material.dto.MaterialDto;
@@ -48,20 +49,9 @@ public class RespuestaAlbaran {
         return costeSumado(albaran, materialesDe(albaran)).add(extra(albaran));
     }
 
-    /**
-     * Materiales más mano de obra. No se guarda en ninguna columna: se calcula
-     * cada vez a partir de las líneas y de las horas.
-     *
-     * Guardarlo obligaría a recalcularlo y reescribirlo cada vez que se toca un
-     * precio, y bastaría con que fallara una vez para que el albarán dijera un
-     * total que no cuadra con sus propias líneas.
-     */
-    private BigDecimal costeSumado(Albaran albaran, List<Material> materiales) {
-        BigDecimal suma = albaran.importeManoDeObra();
-        for (Material material : materiales) {
-            suma = suma.add(material.importe());
-        }
-        return suma;
+    /** Materiales más mano de obra (la cuenta, compartida con el presupuesto, está en Coste). */
+    private static BigDecimal costeSumado(Albaran albaran, List<Material> materiales) {
+        return Coste.sumado(materiales, albaran.getHoras(), albaran.getPrecioHora());
     }
 
     private List<Material> materialesDe(Albaran albaran) {
@@ -70,6 +60,6 @@ public class RespuestaAlbaran {
     }
 
     private static BigDecimal extra(Albaran albaran) {
-        return albaran.getImporteExtra() == null ? BigDecimal.ZERO : albaran.getImporteExtra();
+        return Coste.extra(albaran.getImporteExtra());
     }
 }

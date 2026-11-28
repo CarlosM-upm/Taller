@@ -83,7 +83,8 @@ public class ClienteService {
         Cliente cliente = buscarOFallar(id);
 
         String documentos = RecuentoDocumentos.texto(repositorio.contarPedidos(id),
-                repositorio.contarTrabajos(id), repositorio.contarAlbaranes(id));
+                repositorio.contarTrabajos(id), repositorio.contarAlbaranes(id),
+                repositorio.contarPresupuestos(id));
         if (!documentos.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "No se puede borrar el cliente \"" + cliente.getNombre() + "\": tiene "

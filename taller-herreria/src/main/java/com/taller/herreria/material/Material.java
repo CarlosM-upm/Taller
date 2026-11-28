@@ -23,7 +23,17 @@ import java.math.RoundingMode;
 public class Material {
 
     /** No existe PEDIDO: un pedido es lo que pide el cliente, no lo que se gasta. */
-    public enum OrigenTipo { TRABAJO, ALBARAN }
+    public enum OrigenTipo {
+        TRABAJO, ALBARAN, PRESUPUESTO;
+
+        /**
+         * Si sus líneas llevan precio: las del albarán y las del presupuesto. Las
+         * del trabajo no, porque las apunta el trabajador desde la tablet.
+         */
+        public boolean llevaPrecio() {
+            return this != TRABAJO;
+        }
+    }
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -60,9 +70,9 @@ public class Material {
     private BigDecimal cantidad;
 
     /**
-     * Precio unitario. Nulo salvo en los materiales de un ALBARÁN: es el jefe
-     * quien los pone al facturar, y el trabajador que apunta el material desde
-     * la tablet no tiene por qué saber lo que cuesta.
+     * Precio unitario. Nulo salvo en los materiales de un ALBARÁN o de un
+     * PRESUPUESTO: es el jefe quien los pone, y el trabajador que apunta el
+     * material desde la tablet no tiene por qué saber lo que cuesta.
      */
     @Column(precision = 10, scale = 2)
     private BigDecimal precio;

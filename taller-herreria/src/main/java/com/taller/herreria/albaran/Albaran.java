@@ -5,7 +5,6 @@ import com.taller.herreria.trabajador.Trabajador;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.LinkedHashSet;
 import java.util.Set;
@@ -146,11 +145,6 @@ public class Albaran {
     public void setImporteExtra(BigDecimal importeExtra) { this.importeExtra = importeExtra; }
     public void setIncluirTotal(boolean incluirTotal) { this.incluirTotal = incluirTotal; }
 
-    /** La mano de obra: horas x precio por hora, a dos decimales. */
-    public BigDecimal importeManoDeObra() {
-        if (horas == null || precioHora == null) return BigDecimal.ZERO;
-        return horas.multiply(precioHora).setScale(2, RoundingMode.HALF_UP);
-    }
 
     public void setFirma(byte[] firma, String tipoContenido) {
         this.firma = firma;

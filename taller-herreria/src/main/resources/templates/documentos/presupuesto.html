@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8" />
+  <title>Presupuesto</title>
+  <th:block th:replace="~{documentos/_comun :: estilo}" />
+</head>
+<body>
+<th:block th:replace="~{documentos/_comun :: cabecera}" />
+<!-- Sin número: el presupuesto no tiene (decidido con el taller). -->
+<th:block th:replace="~{documentos/_comun :: titulo('Presupuesto', null, ${fecha})}" />
+<table class="datos">
+  <tr>
+    <td class="etiqueta">Cliente</td>
+    <td class="destacado" th:text="${cliente}">Cliente</td>
+  </tr>
+  <!-- Solo si el cliente lo tiene: un presupuesto se puede hacer a alguien sin DNI. -->
+  <tr th:if="${dniCliente}">
+    <td class="etiqueta">DNI / NIF</td>
+    <td th:text="${dniCliente}">DNI</td>
+  </tr>
+</table>
+<div class="bloque">
+  <h2>Concepto</h2>
+  <div class="texto" th:text="${descripcion}">Descripción</div>
+</div>
+<!-- El total sale siempre: es para lo que sirve un presupuesto. El desglose de
+     materiales y horas, no (como en el albarán). -->
+<div class="bloque total-caja">
+  <table class="total">
+    <tr>
+      <td class="etiqueta-total">TOTAL</td>
+      <td class="importe" th:text="${costeTotal}">0,00 €</td>
+    </tr>
+  </table>
+</div>
+<th:block th:replace="~{documentos/_comun :: generado}" />
+</body>
+</html>

@@ -13,7 +13,8 @@ import java.math.BigDecimal;
  * servidor copiándolos del catálogo. El nombre solo viaja de vuelta para las
  * líneas antiguas que ya no tienen material en el catálogo (ver LineasMaterial).
  *
- * El precio solo tiene sentido en los albaranes; en los trabajos viaja nulo.
+ * El precio solo tiene sentido en los albaranes y los presupuestos; en los
+ * trabajos viaja nulo.
  */
 public record MaterialDto(
         Long id,

@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Sustituye las líneas de material de un trabajo o de un albarán.
+ * Sustituye las líneas de material de un trabajo, un albarán o un presupuesto.
  *
  * Vive aquí y no repetido en los dos servicios porque las reglas son las mismas:
  *
@@ -26,8 +26,8 @@ import java.util.Map;
  *   cuyo material se borró después) se conservan tal cual. Se admiten solo si
  *   ya estaban en ese mismo documento: sirve para no bloquear la edición de un
  *   trabajo antiguo, sin abrir la puerta a teclear materiales nuevos.
- * - En el albarán, si la línea no trae precio se toma el total del catálogo en
- *   ese momento, como COPIA.
+ * - En el albarán y en el presupuesto, si la línea no trae precio se toma el
+ *   total del catálogo en ese momento, como COPIA.
  *
  * Se borran las líneas y se vuelven a insertar: la pantalla manda siempre la
  * lista entera, y casarlas una a una daría el mismo resultado con más código.
@@ -78,13 +78,13 @@ public class LineasMaterial {
         return previas;
     }
 
-    /** Nombre y unidad del catálogo; en el albarán, su precio total si la línea no trae otro. */
+    /** Nombre y unidad del catálogo; si lleva precio, el total del catálogo si la línea no trae otro. */
     private Material delCatalogo(Material.OrigenTipo tipo, Long origenId, MaterialDto linea) {
         MaterialCatalogo delCatalogo = catalogo.materialOFallar(linea.catalogoId());
         Material material = new Material(tipo, origenId, delCatalogo.getNombre(), linea.cantidad());
         material.setCatalogoId(delCatalogo.getId());
         material.setUnidad(delCatalogo.getUnidad());
-        if (tipo == Material.OrigenTipo.ALBARAN) {
+        if (tipo.llevaPrecio()) {
             material.setPrecio(linea.precio() != null ? linea.precio() : delCatalogo.precioTotal());
         }
         return material;
@@ -94,13 +94,13 @@ public class LineasMaterial {
                                                MaterialDto linea, Map<String, String> previas) {
         Material material = new Material(tipo, origenId, linea.nombre().trim(), linea.cantidad());
         material.setUnidad(previas.get(clave(linea.nombre())));
-        if (tipo == Material.OrigenTipo.ALBARAN) material.setPrecio(linea.precio());
+        if (tipo.llevaPrecio()) material.setPrecio(linea.precio());
         return material;
     }
 
-    /** Solo el albarán lleva precio, y no puede ser negativo. */
+    /** Solo el albarán y el presupuesto llevan precio, y no puede ser negativo. */
     private static void exigirPrecioNoNegativo(Material.OrigenTipo tipo, MaterialDto linea) {
-        if (tipo != Material.OrigenTipo.ALBARAN || linea.precio() == null) return;
+        if (!tipo.llevaPrecio() || linea.precio() == null) return;
         if (linea.precio().compareTo(BigDecimal.ZERO) < 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "El precio de un material no puede ser negativo");
