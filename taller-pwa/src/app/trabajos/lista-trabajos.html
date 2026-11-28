@@ -89,7 +89,8 @@
               />
             }
             <span class="cliente crece">{{ trabajo.cliente || 'Sin cliente todavía' }}</span>
-            @if (trabajo.enAlbaran) {
+            <!-- Solo el jefe: los albaranes son cosa suya (decidido con el taller). -->
+            @if (trabajo.enAlbaran && sesion.esJefe()) {
               <span class="chip chip-info">Ya en un albarán</span>
             }
             @if (trabajo.estado === 'BORRADOR') {

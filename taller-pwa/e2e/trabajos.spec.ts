@@ -209,6 +209,16 @@ test('un trabajo ya facturado no se puede volver a seleccionar', async ({ page }
   await expect(page.getByText('Ya en un albarán')).toBeVisible({ timeout: 15_000 });
   await expect(page.locator('mat-checkbox input[type="checkbox"]').first()).toBeDisabled();
 
+  // La tablet ve el trabajo, pero no que ya está en un albarán: eso es solo
+  // del jefe (decidido con el taller).
+  await cambiarA(page, CUENTAS.tablet);
+  await page.getByRole('link', { name: 'Trabajos' }).click();
+  await page.locator('mat-button-toggle', { hasText: 'Enviados' }).click();
+  const tarjeta = page.locator('mat-card.trabajo', { hasText: 'Trabajo que se factura' });
+  await expect(tarjeta).toBeVisible({ timeout: 15_000 });
+  await expect(tarjeta.getByText('Ya en un albarán')).toHaveCount(0);
+  await cambiarA(page, CUENTAS.jefe);
+
   await page.goto(urlAlbaran);
   await borrarYConfirmar(page);
   await expect(page).toHaveURL(/\/albaranes$/, { timeout: 15_000 });
