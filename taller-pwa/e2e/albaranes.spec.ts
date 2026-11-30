@@ -341,4 +341,3 @@ test('un albarán admite varios trabajadores', async ({ page }) => {
 
   expect(errores, `Errores en el navegador:\n${errores.join('\n')}`).toEqual([]);
 });
-

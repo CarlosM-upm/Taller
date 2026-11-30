@@ -16,6 +16,18 @@
     </button>
   </div>
 
+  <!-- Como en Trabajos: solo con los clientes que tienen algún albarán, y sin
+       ninguno no sale. -->
+  @if (clientesDelFiltro().length > 0) {
+    <app-selector-cliente
+      etiqueta="Filtrar por cliente"
+      opcionTodos="Todos los clientes"
+      [opciones]="clientesDelFiltro()"
+      [valor]="clienteId()"
+      (valorChange)="clienteId.set($event ?? null)"
+    />
+  }
+
   @if (fallo()) {
     <mat-card class="tarjeta-fallo">
       <mat-card-content>
@@ -34,7 +46,7 @@
       <a matButton routerLink="/trabajos">Ir a Trabajos</a>
     </app-estado-vacio>
   } @else {
-    @for (albaran of albaranes(); track albaran.id) {
+    @for (albaran of visibles(); track albaran.id) {
       <mat-card class="albaran" [routerLink]="['/albaranes', albaran.id]">
         <mat-card-content>
           <div class="fila">

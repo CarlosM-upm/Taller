@@ -19,6 +19,33 @@ export async function apiDeJefe(): Promise<{ api: APIRequestContext; h: Record<s
   return { api, h: { Authorization: `Bearer ${token}` } };
 }
 
+/**
+ * Por la API, lo necesario para que un trabajo se pueda enviar (un trabajador y
+ * un material del catálogo), y clienteConEnviado(), que da de alta un cliente
+ * con un trabajo ya enviado. Todo lleva PRUEBA-HUMO: clientes, trabajador y
+ * catálogo los borra la limpieza final; los trabajos (y sus albaranes), cada
+ * prueba.
+ */
+export async function preparadoParaEnviar(api: APIRequestContext, h: Record<string, string>, marca: number) {
+  const crear = async (url: string, data: object) => (await api.post(url, { headers: h, data })).json();
+  const trabajador = await crear('/api/trabajadores', { nombre: `PRUEBA-HUMO Ana ${marca}` });
+  const familia = await crear('/api/familias-material', { nombre: `PRUEBA-HUMO Familia ${marca}` });
+  const material = await crear('/api/catalogo', {
+    familiaId: familia.id, nombre: `PRUEBA-HUMO Material ${marca}`, unidad: 'm',
+    precio: 1, porcentajeExtra: 0, transporte: 0,
+  });
+  const clienteConEnviado = async (nombre: string) => {
+    const cliente = await crear('/api/clientes', { nombre, dni: dniDePrueba() });
+    const trabajo = await crear('/api/trabajos', {
+      clienteId: cliente.id, trabajadorId: trabajador.id, descripcion: 'Enviado',
+      materiales: [{ catalogoId: material.id, cantidad: 1 }], horas: 1,
+    });
+    await api.post(`/api/trabajos/${trabajo.id}/enviar`, { headers: h });
+    return { cliente, trabajo };
+  };
+  return { crear, clienteConEnviado };
+}
+
 export const CUENTAS = {
   jefe: { usuario: 'jefe', contrasena: 'jefe123' },
   tablet: { usuario: 'tablet', contrasena: 'tablet123' },

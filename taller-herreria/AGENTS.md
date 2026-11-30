@@ -271,6 +271,10 @@ Campos: `numero`, `fecha`, `cliente`, `dniCliente`, `trabajadores` (varios),
   Enviados, solo para el jefe y con todos los clientes). Si una pestaña no tiene
   trabajos con cliente, el filtro no sale. Al cambiar de pestaña el cliente elegido se
   queda si tiene trabajos en la nueva; si no, vuelve a "Todos los clientes".
+- **Filtro por cliente en Albaranes**, igual (pedido por el taller): solo ofrece los
+  clientes con algún albarán, sin ninguno no sale, y "Todos los clientes" lo quita.
+  Como la lista no tiene pestañas, va debajo del título. Solo lo ve el jefe, como
+  toda la sección.
 - En la PWA, el albarán unificado se prepara en **Trabajos → Enviados filtrando por
   un cliente** (solo el jefe). Mientras no hay cliente elegido, debajo del filtro lo
   explica: "Para generar un albarán unificado es necesario filtrar por cliente"
@@ -827,14 +831,14 @@ npm run humo        # en taller-pwa, con la API arrancada en el 8080
 ```
 
 Las pruebas están en `e2e/`, repartidas por área: `sesion`, `pedidos`, `trabajos`,
-`albaranes`, `presupuestos`, `ajustes` y `busqueda` (`.spec.ts`), con los ayudantes comunes en `e2e/comun/`
+`albaranes`, `presupuestos`, `ajustes`, `busqueda` y `filtros` (`.spec.ts`), con los ayudantes comunes en `e2e/comun/`
 (`ayudantes.ts` y `datos-de-prueba.ts`) y la limpieza en `e2e/limpieza.ts`, que es el
 `globalTeardown` de `playwright.config.ts`: se ejecuta **una sola vez al final**, no al
 acabar cada fichero. Una sola área: `npx playwright test albaranes`.
 
 Abren la aplicación en el Chrome instalado (no descargan navegadores),
 entra, recorre las pantallas creando y borrando sus propios datos, y **falla si aparece
-cualquier error en la consola del navegador o cualquier excepción sin capturar**. Son 33
+cualquier error en la consola del navegador o cualquier excepción sin capturar**. Son 34
 comprobaciones: permisos por rol, pedidos, trabajos, el circuito completo hasta la firma
 del albarán, subida y descarga de fotos, el contador de albaranes, la descarga de los
 tres PDF (mirando que los primeros bytes sean `%PDF-`, porque un cuerpo de error
@@ -851,11 +855,14 @@ comprueban que el texto de un botón de solo icono sale al pasar el ratón y que
 tablet (Android táctil emulado) no sale ni con una pulsación larga. Otras cuatro
 miran el aspecto donde un descuido lo rompería sin dar error: el icono de la cuenta en
 blanco (`sesion`), el aire bajo un aviso y el gris y tamaño del DNI (`ajustes`), los
-filtros de Trabajos a 48px y el "p. ej." en cursiva (`trabajos`). Otra de `trabajos`
-crea por la API un cliente con un trabajo a medias, otro con uno enviado y otro sin
-trabajos, y comprueba como tablet qué clientes ofrece el filtro en cada pestaña y que
-el elegido se queda o se quita al cambiar. Para crear datos por la API está
-`apiDeJefe()` en `e2e/comun/datos-de-prueba.ts`. Las dos de
+filtros de Trabajos a 48px y el "p. ej." en cursiva (`trabajos`). Las dos de
+`filtros.spec.ts` crean los datos por la API: la de Trabajos, un cliente con un trabajo
+a medias, otro con uno enviado y otro sin trabajos, y comprueba como tablet qué
+clientes ofrece el filtro en cada pestaña y que el elegido se queda o se quita al
+cambiar; la de Albaranes, dos clientes con un trabajo enviado y un albarán solo del
+primero, y comprueba que solo se ofrece ese y que filtra. Para crear datos por la API
+están `apiDeJefe()` y `preparadoParaEnviar()` (trabajador y material, y
+`clienteConEnviado()`) en `e2e/comun/datos-de-prueba.ts`. Las dos de
 `presupuestos.spec.ts` hacen uno desde cero (avisos de lo que falta, precio del
 catálogo al elegir el material, total de 100,00 €, PDF, editar vaciando las horas,
 lista y borrado) y comprueban que Cancelar en uno nuevo no crea nada; la limpieza
@@ -1067,7 +1074,8 @@ Verificado arrancando la aplicación contra PostgreSQL real:
   los clientes que tienen trabajos en la pestaña; con un cliente filtrado en Enviados,
   la casilla marca para el albarán unificado y la tarjeta abre el trabajo; y «Ya en un
   albarán» solo lo ve el jefe.
-- Todo verificado contra PostgreSQL real y en Chrome: **33 de 33** en la
+- **Filtro por cliente en Albaranes**, como el de Trabajos.
+- Todo verificado contra PostgreSQL real y en Chrome: **34 de 34** en la
   comprobación de humo, y los PDF y las pantallas nuevas mirados uno a uno.
 
 ### Pendiente
