@@ -216,30 +216,13 @@
       </mat-card-content>
     </mat-card>
 
-    <!-- Firma -->
-    <mat-card class="tarjeta-firma">
-      <mat-card-content>
-        <h3>Firma del cliente</h3>
+    <!-- Facturación: en la ficha, sin pasar por el lápiz, y no sale en el PDF. -->
+    @if (!editando()) {
+      <app-facturacion-del-albaran [albaran]="a" [(ocupado)]="ocupado" (cambio)="aplicar($event)" />
+    }
 
-        @if (a.tieneFirma) {
-          <img class="firma" [appSrcSeguro]="urlFirma()" alt="Firma del cliente" />
-          <div class="fila-fin">
-            <button matButton [disabled]="ocupado()" (click)="firmar()">
-              <mat-icon>draw</mat-icon>
-              Volver a firmar
-            </button>
-          </div>
-        } @else {
-          <p class="ligero">Este albarán todavía no está firmado.</p>
-          <div class="fila-fin">
-            <button matButton="filled" [disabled]="ocupado()" (click)="firmar()">
-              <mat-icon>draw</mat-icon>
-              Recoger firma
-            </button>
-          </div>
-        }
-      </mat-card-content>
-    </mat-card>
+    <!-- Firma -->
+    <app-firma-del-albaran [albaran]="a" [(ocupado)]="ocupado" (cambio)="aplicar($event)" />
 
     <!-- Fotos -->
     <app-tarjeta-fotos

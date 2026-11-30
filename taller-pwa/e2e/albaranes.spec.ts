@@ -173,7 +173,8 @@ test('dos trabajos de un cliente se unifican en un albarán con su precio', asyn
   // Que el total salga impreso es una decisión del jefe, casilla aparte.
   await page.getByRole('checkbox', { name: /Incluir el total/ }).check();
   await page.getByRole('button', { name: 'Guardar', exact: true }).click();
-  await expect(page.getByText(/sale en el PDF/)).toBeVisible({ timeout: 15_000 });
+  // La marca de la línea del coste; la tarjeta de facturación dice "No sale en el PDF".
+  await expect(page.getByText(/· sale en el PDF/)).toBeVisible({ timeout: 15_000 });
 
   await descargarPdf(page, 'Descargar PDF del albarán', /albaran-\d+\.pdf/);
 

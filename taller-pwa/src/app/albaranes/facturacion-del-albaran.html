@@ -1,0 +1,44 @@
+<mat-card>
+  <mat-card-content>
+    <h3>Facturación</h3>
+
+    <form (ngSubmit)="guardar()">
+      <mat-slide-toggle
+        name="facturado"
+        [ngModel]="facturado()"
+        (ngModelChange)="facturado.set($event)"
+        [disabled]="ocupado()"
+      >
+        Facturado
+      </mat-slide-toggle>
+
+      @if (facturado()) {
+        <mat-form-field appearance="outline" class="numero">
+          <mat-label>Nº de factura</mat-label>
+          <input
+            matInput
+            name="numeroFactura"
+            maxlength="50"
+            autocomplete="off"
+            placeholder="p. ej. F-2026/031"
+            [ngModel]="numero()"
+            (ngModelChange)="numero.set($event)"
+            [disabled]="ocupado()"
+          />
+          <mat-hint>Opcional: se puede apuntar después.</mat-hint>
+        </mat-form-field>
+      }
+
+      <p class="ligero">No sale en el PDF: es para llevar la cuenta en el taller.</p>
+
+      <div class="fila-fin">
+        @if (hayCambios()) {
+          <button matButton type="button" [disabled]="ocupado()" (click)="cancelar()">Cancelar</button>
+          <button matButton="filled" type="submit" [disabled]="ocupado()">Guardar</button>
+        } @else {
+          <button matButton type="submit" disabled>Sin cambios</button>
+        }
+      </div>
+    </form>
+  </mat-card-content>
+</mat-card>

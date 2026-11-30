@@ -144,8 +144,10 @@ taller-pwa/src/app/
 │                   para unificar, alta a medias y ficha con envío; la ficha delega en
 │                   firma-del-trabajo, albaran-del-trabajo y para-enviar (qué falta);
 │                   campos-del-trabajo lee horas y vacíos para el alta y la ficha
-├── albaranes/       listado, ficha con firma, precios y generación desde uno o
-│                   varios trabajos
+├── albaranes/       listado con pestañas Todos / Sin facturar / Facturados y filtro
+│                   por cliente, ficha con precios que delega en firma-del-albaran y
+│                   facturacion-del-albaran, y generación desde uno o varios trabajos;
+│                   facturado.ts (la etiqueta y el aviso de "ya facturado")
 ├── presupuestos/    listado y una sola ficha para crear (/presupuestos/nuevo), ver,
 │                   editar, descargar y borrar; campos-del-presupuesto (fecha de hoy,
 │                   qué falta, nombre del PDF)
@@ -243,7 +245,7 @@ Campos: `estado`, `fecha`, `cliente`, `trabajador`, `descripcion`, `materiales`,
 Campos: `numero`, `fecha`, `cliente`, `dniCliente`, `trabajadores` (varios),
 `descripcion`, `materiales` con precio, `horas`, `precioHora`, `importeExtra`,
 `incluirTotal`, `firma`,
-`trabajoId`, fotos.
+`trabajoId`, fotos, `facturado` y `numeroFactura`.
 
 - **Nace siempre de un Trabajo ENVIADO**, nunca desde cero y nunca desde la tablet.
   Endpoint: `POST /api/trabajos/{id}/albaran`.
@@ -265,6 +267,19 @@ Campos: `numero`, `fecha`, `cliente`, `dniCliente`, `trabajadores` (varios),
 - La **fecha es elegida** por el jefe (no automática). Si no se indica, se usa la de hoy,
   y sigue siendo editable después.
 - `firma` es una imagen (la firma del cliente), guardada en la propia entidad.
+- **Facturación** (migración V9, pedida por el taller): `facturado` y
+  `numeroFactura`, información **interna que NO sale en el PDF**. El número es texto
+  libre ("F-2026/031"), **opcional** (se puede marcar facturado y apuntarlo después) y
+  **no es único**: una factura puede juntar varios albaranes. Se guarda con su propia
+  operación, `PUT /api/albaranes/{id}/facturacion` (`FacturacionAlbaran`), aparte de
+  la edición: no toca el documento, y fuera del PATCH se puede quitar el número. Al
+  desmarcar facturado, el número se borra. En la PWA va en la tarjeta «Facturación»
+  de la ficha (`albaranes/facturacion-del-albaran`), sin pasar por el lápiz, con
+  "Sin cambios" / Cancelar + Guardar. La lista de albaranes tiene pestañas **Todos /
+  Sin facturar / Facturados** (con la cifra de los sin facturar) y la etiqueta
+  «Facturado · F-2026/031». Un albarán facturado **se puede editar y borrar, pero
+  preguntando** (decidido con el taller): al guardar sale un diálogo con la factura, y
+  al borrar el aviso va en el mismo diálogo de borrar (`albaranes/facturado.ts`).
 - **Filtro por cliente en Trabajos**: en las **tres pestañas** (Todos, Sin terminar,
   Enviados) y para **los dos roles**, y solo ofrece los clientes que tienen algún
   trabajo **en la pestaña elegida** (decidido con el taller; antes estaba solo en
@@ -272,9 +287,10 @@ Campos: `numero`, `fecha`, `cliente`, `dniCliente`, `trabajadores` (varios),
   trabajos con cliente, el filtro no sale. Al cambiar de pestaña el cliente elegido se
   queda si tiene trabajos en la nueva; si no, vuelve a "Todos los clientes".
 - **Filtro por cliente en Albaranes**, igual (pedido por el taller): solo ofrece los
-  clientes con algún albarán, sin ninguno no sale, y "Todos los clientes" lo quita.
-  Como la lista no tiene pestañas, va debajo del título. Solo lo ve el jefe, como
-  toda la sección.
+  clientes con algún albarán **en la pestaña elegida** (Todos / Sin facturar /
+  Facturados), sin ninguno no sale, y "Todos los clientes" lo quita; al cambiar de
+  pestaña, el cliente se queda si tiene albaranes en la nueva. Solo lo ve el jefe,
+  como toda la sección.
 - En la PWA, el albarán unificado se prepara en **Trabajos → Enviados filtrando por
   un cliente** (solo el jefe). Mientras no hay cliente elegido, debajo del filtro lo
   explica: "Para generar un albarán unificado es necesario filtrar por cliente"
@@ -623,6 +639,7 @@ GET    /api/albaranes/{id}            JEFE
 GET    /api/albaranes/{id}/pdf        JEFE — el documento que se imprime
 PATCH  /api/albaranes/{id}            JEFE — incluido el número
 DELETE /api/albaranes/{id}            JEFE
+PUT    /api/albaranes/{id}/facturacion  JEFE — { facturado, numeroFactura }; no sale en el PDF
 PUT    /api/albaranes/{id}/firma      JEFE — multipart, campo "firma"
 GET    /api/albaranes/{id}/firma      JEFE
 POST   /api/albaranes/{id}/fotos      JEFE
@@ -773,6 +790,9 @@ estilo a algo en un componente, mira si ya existe aquí:
   albarán, la familia de un material) y `.chip-aviso` (Falta el DNI). Un mismo estado
   se ve igual en todas las listas; solo lleva relleno lo hecho o lo que bloquea.
 - **Lo que se está editando**: `.recuadro-edicion` (ver Clientes y trabajadores).
+- **Pestañas de una lista**: `.filtro` en el `mat-button-toggle-group` (48px de alto,
+  a partes iguales) y `.cuenta` para la cifra de lo pendiente. Las usan Trabajos y
+  Albaranes.
 - **Lista vacía**: el componente `comun/estado-vacio` (icono, título, una frase y, si
   tiene sentido, el botón para empezar), no un párrafo suelto.
 - **Botones de solo icono**: siempre con `aria-label` y con `matTooltip` **con el mismo
@@ -831,14 +851,14 @@ npm run humo        # en taller-pwa, con la API arrancada en el 8080
 ```
 
 Las pruebas están en `e2e/`, repartidas por área: `sesion`, `pedidos`, `trabajos`,
-`albaranes`, `presupuestos`, `ajustes`, `busqueda` y `filtros` (`.spec.ts`), con los ayudantes comunes en `e2e/comun/`
+`albaranes`, `facturacion`, `presupuestos`, `ajustes`, `busqueda` y `filtros` (`.spec.ts`), con los ayudantes comunes en `e2e/comun/`
 (`ayudantes.ts` y `datos-de-prueba.ts`) y la limpieza en `e2e/limpieza.ts`, que es el
 `globalTeardown` de `playwright.config.ts`: se ejecuta **una sola vez al final**, no al
 acabar cada fichero. Una sola área: `npx playwright test albaranes`.
 
 Abren la aplicación en el Chrome instalado (no descargan navegadores),
 entra, recorre las pantallas creando y borrando sus propios datos, y **falla si aparece
-cualquier error en la consola del navegador o cualquier excepción sin capturar**. Son 34
+cualquier error en la consola del navegador o cualquier excepción sin capturar**. Son 36
 comprobaciones: permisos por rol, pedidos, trabajos, el circuito completo hasta la firma
 del albarán, subida y descarga de fotos, el contador de albaranes, la descarga de los
 tres PDF (mirando que los primeros bytes sean `%PDF-`, porque un cuerpo de error
@@ -860,7 +880,10 @@ filtros de Trabajos a 48px y el "p. ej." en cursiva (`trabajos`). Las dos de
 a medias, otro con uno enviado y otro sin trabajos, y comprueba como tablet qué
 clientes ofrece el filtro en cada pestaña y que el elegido se queda o se quita al
 cambiar; la de Albaranes, dos clientes con un trabajo enviado y un albarán solo del
-primero, y comprueba que solo se ofrece ese y que filtra. Para crear datos por la API
+primero, y comprueba que solo se ofrece ese y que filtra. Las dos de
+`facturacion.spec.ts` crean un albarán por la API: una lo marca como facturado con su
+número en la ficha y comprueba que pasa de Sin facturar a Facturados con su etiqueta;
+la otra, que editar y borrar uno facturado preguntan antes. Para crear datos por la API
 están `apiDeJefe()` y `preparadoParaEnviar()` (trabajador y material, y
 `clienteConEnviado()`) en `e2e/comun/datos-de-prueba.ts`. Las dos de
 `presupuestos.spec.ts` hacen uno desde cero (avisos de lo que falta, precio del
@@ -1075,7 +1098,11 @@ Verificado arrancando la aplicación contra PostgreSQL real:
   la casilla marca para el albarán unificado y la tarjeta abre el trabajo; y «Ya en un
   albarán» solo lo ve el jefe.
 - **Filtro por cliente en Albaranes**, como el de Trabajos.
-- Todo verificado contra PostgreSQL real y en Chrome: **34 de 34** en la
+- **Facturación del albarán**, migración V9: facturado y número de factura (no salen en
+  el PDF, comprobado con su texto), pestañas Todos / Sin facturar / Facturados y aviso
+  al editar o borrar uno facturado. La firma del albarán pasa a su propia tarjeta,
+  como la del trabajo.
+- Todo verificado contra PostgreSQL real y en Chrome: **36 de 36** en la
   comprobación de humo, y los PDF y las pantallas nuevas mirados uno a uno.
 
 ### Pendiente

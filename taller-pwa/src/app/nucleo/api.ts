@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import {
   Albaran,
   AlbaranCambios,
+  AlbaranFacturacion,
   AlbaranNuevo,
   AlbaranUnificado,
   Cliente,
@@ -282,6 +283,11 @@ export class ApiTaller {
 
   borrarAlbaran(id: number): Observable<void> {
     return this.http.delete<void>(`/api/albaranes/${id}`);
+  }
+
+  /** Facturado o no, y el número de factura. No toca el documento ni sale en el PDF. */
+  guardarFacturacion(id: number, datos: AlbaranFacturacion): Observable<Albaran> {
+    return this.http.put<Albaran>(`/api/albaranes/${id}/facturacion`, datos);
   }
 
   guardarFirma(id: number, firma: Blob): Observable<Albaran> {

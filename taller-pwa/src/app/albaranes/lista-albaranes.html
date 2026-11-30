@@ -16,8 +16,24 @@
     </button>
   </div>
 
-  <!-- Como en Trabajos: solo con los clientes que tienen algún albarán, y sin
-       ninguno no sale. -->
+  <mat-button-toggle-group
+    class="filtro"
+    [value]="pestana()"
+    (change)="cambiarPestana($event.value)"
+    aria-label="Filtrar albaranes"
+  >
+    <mat-button-toggle value="TODOS">Todos</mat-button-toggle>
+    <mat-button-toggle value="SIN_FACTURAR">
+      Sin facturar
+      @if (cuantosSinFacturar() > 0) {
+        <span class="cuenta">{{ cuantosSinFacturar() }}</span>
+      }
+    </mat-button-toggle>
+    <mat-button-toggle value="FACTURADOS">Facturados</mat-button-toggle>
+  </mat-button-toggle-group>
+
+  <!-- Como en Trabajos: solo con los clientes que tienen algún albarán en la
+       pestaña, y sin ninguno no sale. -->
   @if (clientesDelFiltro().length > 0) {
     <app-selector-cliente
       etiqueta="Filtrar por cliente"
@@ -40,11 +56,19 @@
         </div>
       </mat-card-content>
     </mat-card>
-  } @else if (!cargando() && albaranes().length === 0) {
-    <app-estado-vacio icono="receipt_long" titulo="Todavía no hay albaranes"
-                      texto="Se generan desde la ficha de un trabajo enviado, o juntando varios en Trabajos → Enviados.">
-      <a matButton routerLink="/trabajos">Ir a Trabajos</a>
-    </app-estado-vacio>
+  } @else if (!cargando() && visibles().length === 0) {
+    @if (pestana() === 'TODOS') {
+      <app-estado-vacio icono="receipt_long" titulo="Todavía no hay albaranes"
+                        texto="Se generan desde la ficha de un trabajo enviado, o juntando varios en Trabajos → Enviados.">
+        <a matButton routerLink="/trabajos">Ir a Trabajos</a>
+      </app-estado-vacio>
+    } @else if (pestana() === 'SIN_FACTURAR') {
+      <app-estado-vacio icono="task_alt" titulo="No hay albaranes sin facturar"
+                        texto="Todos los albaranes están marcados como facturados." />
+    } @else {
+      <app-estado-vacio icono="receipt" titulo="Todavía no hay albaranes facturados"
+                        texto="Se marcan en la ficha de cada albarán, en «Facturación»." />
+    }
   } @else {
     @for (albaran of visibles(); track albaran.id) {
       <mat-card class="albaran" [routerLink]="['/albaranes', albaran.id]">
@@ -68,6 +92,13 @@
               </span>
             } @else {
               <span class="chip chip-pendiente">Sin firmar</span>
+            }
+            <!-- Facturado y con qué factura (pedido por el taller). No sale en el PDF. -->
+            @if (albaran.facturado) {
+              <span class="chip chip-hecho">
+                <mat-icon>receipt</mat-icon>
+                {{ etiquetaFacturado(albaran) }}
+              </span>
             }
             @if (albaran.fotoIds.length > 0) {
               <mat-icon class="icono-pie">photo_library</mat-icon>

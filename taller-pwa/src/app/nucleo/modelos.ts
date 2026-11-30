@@ -184,9 +184,19 @@ export interface Albaran {
   costeTotal: number;
   incluirTotal: boolean;
   tieneFirma: boolean;
+  /** Información interna: no sale en el PDF. */
+  facturado: boolean;
+  /** Texto libre y opcional ("F-2026/031"); puede repetirse en varios albaranes. */
+  numeroFactura: string | null;
   /** Uno, o varios si se unificó. */
   trabajoIds: number[];
   fotoIds: number[];
+}
+
+/** Si el albarán está facturado, y con qué número de factura. */
+export interface AlbaranFacturacion {
+  facturado: boolean;
+  numeroFactura: string | null;
 }
 
 export interface AlbaranNuevo {

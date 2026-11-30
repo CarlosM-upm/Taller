@@ -21,10 +21,11 @@ import { aNumero, aTexto, redondear } from '../nucleo/numeros';
 import { costeSumado } from '../comun/coste-en-vivo';
 import { confirmar } from '../comun/dialogo-confirmar';
 import { FilasMateriales } from '../comun/filas-materiales';
-import { LienzoFirma } from '../comun/lienzo-firma';
 import { TarjetaFotos } from '../comun/tarjeta-fotos';
 import { SelectorCliente } from '../comun/selector-cliente';
-import { SrcSeguro } from '../comun/src-seguro';
+import { FacturacionDelAlbaran } from './facturacion-del-albaran';
+import { FirmaDelAlbaran } from './firma-del-albaran';
+import { avisoFacturado } from './facturado';
 
 /**
  * 15, como en el servidor (FotosAlbaran.MAX_FOTOS): un albarán unificado junta
@@ -61,7 +62,8 @@ const MAX_FOTOS = 15;
     MatSelectModule,
     TarjetaFotos,
     SelectorCliente,
-    SrcSeguro,
+    FacturacionDelAlbaran,
+    FirmaDelAlbaran,
   ],
   templateUrl: './detalle-albaran.html',
   styleUrl: './detalle-albaran.scss',
@@ -119,13 +121,6 @@ export class DetalleAlbaran implements OnInit {
   readonly costeTotalEnVivo = computed(() =>
     redondear(this.costeSumadoEnVivo() + (aNumero(this.importeExtra()) ?? 0)),
   );
-
-  /**
-   * Se le añade una marca de tiempo para saltarse la caché del navegador.
-   * Sin eso, al firmar de nuevo se seguiría viendo la firma anterior: la URL
-   * es la misma y el navegador da por buena la imagen que ya tenía.
-   */
-  readonly urlFirma = signal('');
 
   readonly maxFotos = MAX_FOTOS;
   readonly subirFotos = (fotos: Blob[]) => this.api.subirFotosAlbaran(Number(this.id()), fotos);
@@ -196,6 +191,22 @@ export class DetalleAlbaran implements OnInit {
       return;
     }
 
+    // Ya facturado: se puede editar, pero preguntando (decidido con el taller).
+    const aviso = avisoFacturado(a);
+    if (!aviso) {
+      this.enviarCambios(a, numero);
+      return;
+    }
+    confirmar(this.dialogo, {
+      titulo: 'Albarán ya facturado',
+      mensaje: `${aviso} ¿Guardar los cambios de todos modos?`,
+      aceptar: 'Guardar',
+    }).then((seguro) => {
+      if (seguro) this.enviarCambios(a, numero);
+    });
+  }
+
+  private enviarCambios(a: Albaran, numero: number): void {
     this.ocupado.set(true);
     this.errores.set({});
 
@@ -243,37 +254,14 @@ export class DetalleAlbaran implements OnInit {
       .then(() => this.ocupado.set(false));
   }
 
-  firmar(): void {
-    const a = this.albaran();
-    if (!a || this.ocupado()) return;
-
-    this.dialogo
-      .open(LienzoFirma, { width: '640px', maxWidth: '96vw', disableClose: true })
-      .afterClosed()
-      .subscribe((firma: Blob | null | undefined) => {
-        if (!firma) return;
-        this.ocupado.set(true);
-        this.api.guardarFirma(a.id, firma).subscribe({
-          next: (actualizado) => {
-            this.aplicar(actualizado);
-            this.ocupado.set(false);
-            this.avisos.correcto('Firma guardada');
-          },
-          error: (fallo) => {
-            this.ocupado.set(false);
-            this.avisos.error(fallo, 'No se ha podido guardar la firma');
-          },
-        });
-      });
-  }
-
   borrar(): void {
     const a = this.albaran();
     if (!a || this.ocupado()) return;
 
     confirmar(this.dialogo, {
       titulo: 'Borrar el albarán',
-      mensaje: `Se borrará el albarán nº ${a.numero} con su firma y sus fotos. No se puede deshacer.`,
+      // Si ya está facturado, el aviso va delante, en el mismo diálogo.
+      mensaje: `${avisoFacturado(a)} Se borrará el albarán nº ${a.numero} con su firma y sus fotos. No se puede deshacer.`.trim(),
       aceptar: 'Borrar',
       peligroso: true,
     }).then((seguro) => {
@@ -292,11 +280,9 @@ export class DetalleAlbaran implements OnInit {
     });
   }
 
-  private aplicar(albaran: Albaran): void {
+  /** También lo llama la tarjeta de facturación, con el albarán ya guardado. */
+  protected aplicar(albaran: Albaran): void {
     this.albaran.set(albaran);
-    this.urlFirma.set(
-      albaran.tieneFirma ? `${this.api.urlFirma(albaran.id)}?v=${Date.now()}` : ''
-    );
   }
 
   /** Tras subir o borrar en la tarjeta de fotos. */
