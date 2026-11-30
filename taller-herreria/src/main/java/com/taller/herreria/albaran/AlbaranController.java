@@ -1,5 +1,6 @@
 package com.taller.herreria.albaran;
 
+import com.taller.herreria.albaran.dto.AlbaranFacturacion;
 import com.taller.herreria.albaran.dto.AlbaranPatch;
 import com.taller.herreria.albaran.dto.AlbaranUnificar;
 import com.taller.herreria.albaran.dto.AlbaranResponse;
@@ -23,13 +24,15 @@ public class AlbaranController {
     private final AltaAlbaran alta;
     private final FotosAlbaran fotos;
     private final PdfAlbaran pdf;
+    private final FacturacionAlbaran facturacion;
 
     public AlbaranController(AlbaranService servicio, AltaAlbaran alta,
-                             FotosAlbaran fotos, PdfAlbaran pdf) {
+                             FotosAlbaran fotos, PdfAlbaran pdf, FacturacionAlbaran facturacion) {
         this.servicio = servicio;
         this.alta = alta;
         this.fotos = fotos;
         this.pdf = pdf;
+        this.facturacion = facturacion;
     }
 
     @GetMapping
@@ -71,6 +74,13 @@ public class AlbaranController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void borrar(@PathVariable Long id) {
         servicio.borrar(id);
+    }
+
+    /** Si está facturado y con qué factura. No toca nada más ni sale en el PDF. */
+    @PutMapping("/{id}/facturacion")
+    public AlbaranResponse facturacion(@PathVariable Long id,
+                                       @Valid @RequestBody AlbaranFacturacion datos) {
+        return facturacion.guardar(id, datos);
     }
 
     // ---------- Firma ----------

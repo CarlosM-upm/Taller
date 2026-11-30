@@ -40,7 +40,7 @@ public class RespuestaAlbaran {
                 a.getDescripcion(), a.getHoras(),
                 materiales.stream().map(MaterialDto::de).toList(),
                 a.getPrecioHora(), sumado, a.getImporteExtra(), sumado.add(extra(a)),
-                a.isIncluirTotal(), a.getFirma() != null,
+                a.isIncluirTotal(), a.getFirma() != null, a.isFacturado(), a.getNumeroFactura(),
                 List.copyOf(a.getTrabajoIds()), fotos.idsDe(a.getId()));
     }
 

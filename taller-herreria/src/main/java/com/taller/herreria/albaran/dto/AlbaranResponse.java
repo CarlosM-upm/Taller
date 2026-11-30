@@ -34,6 +34,10 @@ public record AlbaranResponse(
         BigDecimal costeTotal,
         boolean incluirTotal,
         boolean tieneFirma,
+        /** Información interna: no sale en el PDF. */
+        boolean facturado,
+        /** Texto libre, opcional; solo si está facturado. */
+        String numeroFactura,
         List<Long> trabajoIds,
         List<Long> fotoIds
 ) { }

@@ -83,6 +83,17 @@ public class Albaran {
     private boolean incluirTotal = false;
 
     /**
+     * Si ya se ha facturado, y con qué factura (migración V9). Información
+     * interna del taller: NO sale en el PDF. El número es texto libre, opcional
+     * y puede repetirse, porque una factura puede juntar varios albaranes.
+     */
+    @Column(nullable = false)
+    private boolean facturado = false;
+
+    @Column(length = 50)
+    private String numeroFactura;
+
+    /**
      * Firma del cliente (imagen capturada), como bytea.
      * Sin @Lob ni fetch = LAZY, por los mismos motivos que Foto.datos:
      * @Lob la convertiría en un large object que no se borra con la fila,
@@ -128,6 +139,8 @@ public class Albaran {
     public BigDecimal getPrecioHora() { return precioHora; }
     public BigDecimal getImporteExtra() { return importeExtra; }
     public boolean isIncluirTotal() { return incluirTotal; }
+    public boolean isFacturado() { return facturado; }
+    public String getNumeroFactura() { return numeroFactura; }
     public byte[] getFirma() { return firma; }
     public String getFirmaTipoContenido() { return firmaTipoContenido; }
     public Set<Long> getTrabajoIds() { return trabajoIds; }
@@ -144,6 +157,12 @@ public class Albaran {
     public void setPrecioHora(BigDecimal precioHora) { this.precioHora = precioHora; }
     public void setImporteExtra(BigDecimal importeExtra) { this.importeExtra = importeExtra; }
     public void setIncluirTotal(boolean incluirTotal) { this.incluirTotal = incluirTotal; }
+
+    /** Sin facturar no hay número de factura: al desmarcarlo, se quita. */
+    public void setFacturacion(boolean facturado, String numeroFactura) {
+        this.facturado = facturado;
+        this.numeroFactura = facturado ? numeroFactura : null;
+    }
 
 
     public void setFirma(byte[] firma, String tipoContenido) {
