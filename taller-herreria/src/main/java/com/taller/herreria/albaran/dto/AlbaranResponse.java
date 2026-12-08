@@ -38,6 +38,9 @@ public record AlbaranResponse(
         boolean facturado,
         /** Texto libre, opcional; solo si está facturado. */
         String numeroFactura,
+        /** De los que salió, aunque ya no existan. */
         List<Long> trabajoIds,
+        /** Los de trabajoIds que se han borrado después: el albarán no cambia por ello. */
+        List<Long> trabajosBorrados,
         List<Long> fotoIds
 ) { }

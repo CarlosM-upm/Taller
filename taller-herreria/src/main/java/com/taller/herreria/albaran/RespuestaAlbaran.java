@@ -23,10 +23,13 @@ import java.util.List;
 public class RespuestaAlbaran {
 
     private final MaterialRepository materialRepository;
+    private final AlbaranRepository albaranRepository;
     private final FotosAlbaran fotos;
 
-    public RespuestaAlbaran(MaterialRepository materialRepository, FotosAlbaran fotos) {
+    public RespuestaAlbaran(MaterialRepository materialRepository,
+                            AlbaranRepository albaranRepository, FotosAlbaran fotos) {
         this.materialRepository = materialRepository;
+        this.albaranRepository = albaranRepository;
         this.fotos = fotos;
     }
 
@@ -41,7 +44,9 @@ public class RespuestaAlbaran {
                 materiales.stream().map(MaterialDto::de).toList(),
                 a.getPrecioHora(), sumado, a.getImporteExtra(), sumado.add(extra(a)),
                 a.isIncluirTotal(), a.getFirma() != null, a.isFacturado(), a.getNumeroFactura(),
-                List.copyOf(a.getTrabajoIds()), fotos.idsDe(a.getId()));
+                // Ordenados: la colección viene de un Set y la ficha los enumera.
+                a.getTrabajoIds().stream().sorted().toList(),
+                albaranRepository.trabajosBorradosDe(a.getId()), fotos.idsDe(a.getId()));
     }
 
     /** Materiales + mano de obra + importe extra: lo único que puede salir impreso. */

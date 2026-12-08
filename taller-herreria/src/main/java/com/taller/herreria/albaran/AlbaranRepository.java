@@ -40,4 +40,16 @@ public interface AlbaranRepository extends JpaRepository<Albaran, Long> {
      */
     @Query("select t from Albaran a join a.trabajoIds t")
     List<Long> idsDeTrabajosFacturados();
+
+    /**
+     * De los trabajos de los que salió el albarán, los que ya no existen: un
+     * trabajo se puede borrar aunque esté en un albarán, y su fila en
+     * albaran_trabajos se queda (V10). Consulta nativa porque Trabajo no está
+     * mapeado desde el albarán: la relación es una lista de ids.
+     */
+    @Query(value = "SELECT at.trabajo_id FROM albaran_trabajos at"
+            + " WHERE at.albaran_id = :albaranId"
+            + " AND NOT EXISTS (SELECT 1 FROM trabajos t WHERE t.id = at.trabajo_id)"
+            + " ORDER BY at.trabajo_id", nativeQuery = true)
+    List<Long> trabajosBorradosDe(@Param("albaranId") Long albaranId);
 }

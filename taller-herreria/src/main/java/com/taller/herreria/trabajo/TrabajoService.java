@@ -112,34 +112,25 @@ public class TrabajoService {
         return respuesta.de(trabajo);
     }
 
-    /** Descartar un borrador (trabajador) o borrar uno enviado (solo el jefe). */
+    /**
+     * Descartar un borrador (trabajador) o borrar uno enviado (solo el jefe).
+     *
+     * Se puede aunque esté en un albarán (decidido con el taller; antes daba un
+     * 409 y había que borrar primero el albarán). El albarán no pierde nada: es
+     * una copia y guarda lo suyo —datos, materiales, fotos y firma—. Su fila en
+     * albaran_trabajos se conserva (V10 quitó la clave foránea), así que sigue
+     * diciendo de qué trabajo salió, marcado como ya borrado. La PWA avisa antes
+     * de borrar, diciendo en qué albarán está y si está facturado.
+     */
     public void borrar(Long id) {
         Trabajo trabajo = trabajoRepository.buscarOFallar(id);
         exigirJefeSiEnviado(trabajo, "borrar");
-        exigirQueNoTengaAlbaran(trabajo);
+        albaranRepository.findPorTrabajo(id).ifPresent(albaran -> log.info(
+                "Trabajo {} borrado estando en el albarán nº {}: el albarán se conserva",
+                id, albaran.getNumero()));
         fotos.borrarTodas(trabajo.getId());
         lineasMaterial.borrarDe(Material.OrigenTipo.TRABAJO, trabajo.getId());
         trabajoRepository.delete(trabajo);
-    }
-
-    /**
-     * Un albarán es un documento que se imprimió y que el cliente firmó, y el
-     * trabajo del que salió es su respaldo. Borrar ese trabajo dejaría el
-     * albarán apuntando a un id que ya no existe.
-     *
-     * El albarán no perdería datos —es una copia instantánea y guarda lo suyo—,
-     * pero sí se perdería el rastro hacia su origen, así que se bloquea y se
-     * dice cuál es el albarán, para que el jefe pueda decidir.
-     *
-     * La base de datos no lo impide por su cuenta: `trabajo_id` es un Long
-     * normal, sin clave foránea.
-     */
-    private void exigirQueNoTengaAlbaran(Trabajo trabajo) {
-        albaranRepository.findPorTrabajo(trabajo.getId()).ifPresent(albaran -> {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "El trabajo " + trabajo.getId() + " está en el albarán nº "
-                            + albaran.getNumero() + ": borre antes el albarán");
-        });
     }
 
     /** Campos obligatorios para poder ENVIAR (mientras es borrador pueden faltar). */
