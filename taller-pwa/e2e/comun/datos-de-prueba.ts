@@ -21,10 +21,10 @@ export async function apiDeJefe(): Promise<{ api: APIRequestContext; h: Record<s
 
 /**
  * Por la API, lo necesario para que un trabajo se pueda enviar (un trabajador y
- * un material del catálogo), y clienteConEnviado(), que da de alta un cliente
- * con un trabajo ya enviado. Todo lleva PRUEBA-HUMO: clientes, trabajador y
- * catálogo los borra la limpieza final; los trabajos (y sus albaranes), cada
- * prueba.
+ * un material del catálogo); clienteConEnviado(), que da de alta un cliente
+ * con un trabajo ya enviado, y enviado(), otro trabajo enviado de un cliente que
+ * ya existe. Todo lleva PRUEBA-HUMO: clientes, trabajador y catálogo los borra
+ * la limpieza final; los trabajos (y sus albaranes), cada prueba.
  */
 export async function preparadoParaEnviar(api: APIRequestContext, h: Record<string, string>, marca: number) {
   const crear = async (url: string, data: object) => (await api.post(url, { headers: h, data })).json();
@@ -34,16 +34,19 @@ export async function preparadoParaEnviar(api: APIRequestContext, h: Record<stri
     familiaId: familia.id, nombre: `PRUEBA-HUMO Material ${marca}`, unidad: 'm',
     precio: 1, porcentajeExtra: 0, transporte: 0,
   });
-  const clienteConEnviado = async (nombre: string) => {
-    const cliente = await crear('/api/clientes', { nombre, dni: dniDePrueba() });
+  const enviado = async (clienteId: number) => {
     const trabajo = await crear('/api/trabajos', {
-      clienteId: cliente.id, trabajadorId: trabajador.id, descripcion: 'Enviado',
+      clienteId, trabajadorId: trabajador.id, descripcion: 'Enviado',
       materiales: [{ catalogoId: material.id, cantidad: 1 }], horas: 1,
     });
     await api.post(`/api/trabajos/${trabajo.id}/enviar`, { headers: h });
-    return { cliente, trabajo };
+    return trabajo;
   };
-  return { crear, clienteConEnviado };
+  const clienteConEnviado = async (nombre: string) => {
+    const cliente = await crear('/api/clientes', { nombre, dni: dniDePrueba() });
+    return { cliente, trabajo: await enviado(cliente.id) };
+  };
+  return { crear, clienteConEnviado, enviado };
 }
 
 export const CUENTAS = {

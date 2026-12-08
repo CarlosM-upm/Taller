@@ -142,12 +142,14 @@ taller-pwa/src/app/
 ├── pedidos/         listado, alta y ficha
 ├── trabajos/        listado con filtro por estado y cliente, selección múltiple
 │                   para unificar, alta a medias y ficha con envío; la ficha delega en
-│                   firma-del-trabajo, albaran-del-trabajo y para-enviar (qué falta);
+│                   firma-del-trabajo, albaran-del-trabajo, para-enviar (qué falta) y
+│                   borrado-del-trabajo (la pregunta antes de borrar, con su albarán);
 │                   campos-del-trabajo lee horas y vacíos para el alta y la ficha
 ├── albaranes/       listado con pestañas Todos / Sin facturar / Facturados y filtro
 │                   por cliente, ficha con precios que delega en firma-del-albaran y
 │                   facturacion-del-albaran, y generación desde uno o varios trabajos;
-│                   facturado.ts (la etiqueta y el aviso de "ya facturado")
+│                   facturado.ts (la etiqueta y el aviso de "ya facturado") y
+│                   origen-del-albaran (de qué trabajos salió, y si ya se borraron)
 ├── presupuestos/    listado y una sola ficha para crear (/presupuestos/nuevo), ver,
 │                   editar, descargar y borrar; campos-del-presupuesto (fecha de hoy,
 │                   qué falta, nombre del PDF)
@@ -245,7 +247,7 @@ Campos: `estado`, `fecha`, `cliente`, `trabajador`, `descripcion`, `materiales`,
 Campos: `numero`, `fecha`, `cliente`, `dniCliente`, `trabajadores` (varios),
 `descripcion`, `materiales` con precio, `horas`, `precioHora`, `importeExtra`,
 `incluirTotal`, `firma`,
-`trabajoId`, fotos, `facturado` y `numeroFactura`.
+`trabajoIds` (con `trabajosBorrados`), fotos, `facturado` y `numeroFactura`.
 
 - **Nace siempre de un Trabajo ENVIADO**, nunca desde cero y nunca desde la tablet.
   Endpoint: `POST /api/trabajos/{id}/albaran`.
@@ -261,6 +263,17 @@ Campos: `numero`, `fecha`, `cliente`, `dniCliente`, `trabajadores` (varios),
   cliente, trabajador, descripción y **también las fotos** (como fotos propias del albarán).
   Editar el albarán después **no debe afectar al trabajo original**. Esto es deliberado:
   preserva la integridad histórica del documento.
+- **Un trabajo se puede borrar aunque esté en un albarán** (migración V10, pedido por
+  el taller; antes daba 409 y había que borrar primero el albarán). Como el albarán es
+  una copia, **no cambia**: ni sus datos, ni sus fotos, ni su firma, ni su PDF. Su fila
+  en `albaran_trabajos` **se conserva** (V10 quitó la clave foránea hacia `trabajos`),
+  así que la ficha sigue diciendo de dónde salió, con el borrado marcado: «Salió del
+  trabajo nº 12 (ya borrado).» o «Unifica 3 trabajos (nº 12 ya borrado, 15, 18).»
+  (`trabajosBorrados` en la respuesta; `albaranes/origen-del-albaran.ts`). Antes de
+  borrar, la ficha del trabajo **avisa** en el mismo diálogo de borrar: en qué albarán
+  está, si está facturado y con qué factura, y que el albarán no cambia
+  (`trabajos/borrado-del-trabajo.ts`). Solo le pasa al jefe: un trabajo en un albarán
+  está enviado.
 - `dniCliente` **ya no se guarda en el albarán**: se lee del cliente al responder y al
   generar el PDF (migración V7). Antes lo tecleaba el jefe en cada albarán. No se
   genera un albarán de un cliente sin DNI (400, antes de gastar número de la serie).
@@ -624,7 +637,7 @@ GET    /api/trabajos/{id}
 GET    /api/trabajos/{id}/pdf         JEFE
 PATCH  /api/trabajos/{id}             enviado → solo JEFE
 POST   /api/trabajos/{id}/enviar      valida completitud + estampa fecha
-DELETE /api/trabajos/{id}             enviado → solo JEFE
+DELETE /api/trabajos/{id}             enviado → solo JEFE; también si está en un albarán
 PUT    /api/trabajos/{id}/firma       firmar: tablet si borrador o sin firma; si no, JEFE
 GET    /api/trabajos/{id}/firma
 DELETE /api/trabajos/{id}/firma       borrador: ambos; enviado: JEFE
@@ -858,9 +871,9 @@ acabar cada fichero. Una sola área: `npx playwright test albaranes`.
 
 Abren la aplicación en el Chrome instalado (no descargan navegadores),
 entra, recorre las pantallas creando y borrando sus propios datos, y **falla si aparece
-cualquier error en la consola del navegador o cualquier excepción sin capturar**. Son 36
+cualquier error en la consola del navegador o cualquier excepción sin capturar**. Son 37
 comprobaciones: permisos por rol, pedidos, trabajos, el circuito completo hasta la firma
-del albarán, subida y descarga de fotos, el contador de albaranes, la descarga de los
+del albarán (y borrar después su trabajo, con el albarán intacto), subida y descarga de fotos, el contador de albaranes, la descarga de los
 tres PDF (mirando que los primeros bytes sean `%PDF-`, porque un cuerpo de error
 guardado con nombre .pdf también "se descarga"), el albarán unificado con sus precios,
 el renombrado de un cliente propagándose a sus documentos, los varios trabajadores de
@@ -880,12 +893,14 @@ filtros de Trabajos a 48px y el "p. ej." en cursiva (`trabajos`). Las dos de
 a medias, otro con uno enviado y otro sin trabajos, y comprueba como tablet qué
 clientes ofrece el filtro en cada pestaña y que el elegido se queda o se quita al
 cambiar; la de Albaranes, dos clientes con un trabajo enviado y un albarán solo del
-primero, y comprueba que solo se ofrece ese y que filtra. Las dos de
+primero, y comprueba que solo se ofrece ese y que filtra. Las tres de
 `facturacion.spec.ts` crean un albarán por la API: una lo marca como facturado con su
 número en la ficha y comprueba que pasa de Sin facturar a Facturados con su etiqueta;
-la otra, que editar y borrar uno facturado preguntan antes. Para crear datos por la API
-están `apiDeJefe()` y `preparadoParaEnviar()` (trabajador y material, y
-`clienteConEnviado()`) en `e2e/comun/datos-de-prueba.ts`. Las dos de
+otra, que editar y borrar uno facturado preguntan antes; y la tercera unifica dos
+trabajos en un albarán facturado, borra uno desde su ficha (el aviso dice el albarán y
+la factura) y comprueba que el albarán lo enumera como «ya borrado». Para crear datos
+por la API están `apiDeJefe()` y `preparadoParaEnviar()` (trabajador y material,
+`clienteConEnviado()` y `enviado()`) en `e2e/comun/datos-de-prueba.ts`. Las dos de
 `presupuestos.spec.ts` hacen uno desde cero (avisos de lo que falta, precio del
 catálogo al elegir el material, total de 100,00 €, PDF, editar vaciando las horas,
 lista y borrado) y comprueban que Cancelar en uno nuevo no crea nada; la limpieza
@@ -986,8 +1001,9 @@ Verificado arrancando la aplicación contra PostgreSQL real:
   DNI, fotos, borrado, y **firma del cliente en un lienzo**. Se generan desde la ficha
   de un trabajo enviado, que además enlaza al albarán si ya existe.
 - **Dos reglas de negocio cerradas**: no se puede borrar un trabajo que ya generó
-  albarán (409 diciendo cuál), y cambiar la contraseña **cierra todas las sesiones** de
-  ese usuario, incluida la de quien la cambia. El caso que importa es la cuenta
+  albarán (409 diciendo cuál; **cambiada en V10**: ahora se puede, avisando), y
+  cambiar la contraseña **cierra todas las sesiones** de ese usuario, incluida la de
+  quien la cambia. El caso que importa es la cuenta
   `tablet`, compartida: si se va un trabajador y se cambia la contraseña, los tres
   tienen que salir de verdad.
 - **Ajustes, en la PWA**: el jefe reencauza la numeración de albaranes y cambia su
@@ -1102,7 +1118,9 @@ Verificado arrancando la aplicación contra PostgreSQL real:
   el PDF, comprobado con su texto), pestañas Todos / Sin facturar / Facturados y aviso
   al editar o borrar uno facturado. La firma del albarán pasa a su propia tarjeta,
   como la del trabajo.
-- Todo verificado contra PostgreSQL real y en Chrome: **36 de 36** en la
+- **Borrar un trabajo que está en un albarán**, migración V10: se puede, con un aviso
+  que dice el albarán y su factura; el albarán no cambia y lo enumera como «ya borrado».
+- Todo verificado contra PostgreSQL real y en Chrome: **37 de 37** en la
   comprobación de humo, y los PDF y las pantallas nuevas mirados uno a uno.
 
 ### Pendiente
@@ -1172,8 +1190,10 @@ del jefe.
   Update reinicia por su cuenta a media jornada, y sin SAI el corte diario lo lleva
   peor. Las unidades de `infra/systemd/` ya resuelven el encadenado y el reintento;
   en Windows habría que rehacerlo con NSSM y el Programador de tareas.
-- Borrar un trabajo que ya generó albarán: **bloqueado con 409**, diciendo qué albarán
-  es. Un albarán es un documento que el cliente firmó y ese trabajo es su respaldo.
+- Borrar un trabajo que ya generó albarán: **se puede, avisando antes** (decidido con
+  el taller en diciembre de 2026; hasta la V10 estaba bloqueado con 409). El albarán
+  es una copia completa y no cambia; sigue enumerando el trabajo como «ya borrado».
+  Ver «Albaran» en §4.
 - Cambiar la contraseña **cierra todas las sesiones** del usuario, incluida la de quien
   la cambia.
 - El contador de albaranes se lee e incrementa **sin bloqueo pesimista**: dos albaranes

@@ -5,7 +5,8 @@ import { CUENTAS, apiDeJefe, preparadoParaEnviar } from './comun/datos-de-prueba
 /**
  * Facturación del albarán: el interruptor "Facturado" y el número de factura de
  * la ficha, las pestañas Todos / Sin facturar / Facturados y el aviso antes de
- * editar o borrar uno ya facturado. Nada de esto sale en el PDF.
+ * editar o borrar uno ya facturado, o uno de sus trabajos. Nada de esto sale en
+ * el PDF.
  */
 
 test.beforeEach(sesionLimpia);
@@ -91,6 +92,40 @@ test('editar o borrar un albarán ya facturado pregunta antes', async ({ page })
     await expect(page).toHaveURL(new RegExp(`/albaranes/${id}$`));
   } finally {
     await borrar();
+  }
+  expect(errores, `Errores en el navegador:\n${errores.join('\n')}`).toEqual([]);
+});
+
+test('borrar un trabajo de un albarán facturado avisa, y el albarán lo recuerda', async ({ page }) => {
+  const errores = vigilarErrores(page);
+  const marca = Date.now();
+  const { api, h } = await apiDeJefe();
+  const { crear, clienteConEnviado, enviado } = await preparadoParaEnviar(api, h, marca);
+  const { cliente, trabajo: primero } = await clienteConEnviado(`PRUEBA-HUMO Facturación ${marca}`);
+  const segundo = await enviado(cliente.id);
+  const albaran = await crear('/api/albaranes/unificado', { trabajoIds: [primero.id, segundo.id] });
+  await api.put(`/api/albaranes/${albaran.id}/facturacion`, {
+    headers: h, data: { facturado: true, numeroFactura: 'F-PRUEBA/9' },
+  });
+  try {
+    await entrar(page, CUENTAS.jefe);
+    await page.goto(`/trabajos/${primero.id}`);
+
+    // El aviso dice en qué albarán está y con qué factura, y que el albarán no cambia.
+    await page.getByLabel('Borrar', { exact: true }).click();
+    await expect(page.getByRole('dialog')).toContainText(
+      `Este trabajo está en el albarán nº ${albaran.numero}, ya facturado (factura F-PRUEBA/9). El albarán no cambia`
+    );
+    await responderDialogo(page, 'Borrar');
+    await expect(page.getByText('Trabajo borrado')).toBeVisible();
+
+    // El albarán sigue unificando los dos, con el borrado marcado.
+    await page.goto(`/albaranes/${albaran.id}`);
+    await expect(page.getByText(`Unifica 2 trabajos (nº ${primero.id} ya borrado, ${segundo.id}).`)).toBeVisible();
+  } finally {
+    await api.delete(`/api/albaranes/${albaran.id}`, { headers: h });
+    for (const t of [primero, segundo]) await api.delete(`/api/trabajos/${t.id}`, { headers: h });
+    await api.dispose();
   }
   expect(errores, `Errores en el navegador:\n${errores.join('\n')}`).toEqual([]);
 });

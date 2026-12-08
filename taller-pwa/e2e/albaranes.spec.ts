@@ -7,9 +7,7 @@ import { CUENTAS, dniDePrueba, anadirEnAjustes, crearMaestrosDePrueba } from './
 test.beforeEach(sesionLimpia);
 
 test('el circuito completo: trabajo enviado, albarán y firma', async ({ page }) => {
-  // El 409 lo provoca la propia prueba al intentar borrar un trabajo que ya
-  // tiene albarán: es el comportamiento que se está comprobando.
-  const errores = vigilarErrores(page, [409]);
+  const errores = vigilarErrores(page);
   await entrar(page, CUENTAS.jefe);
 
   const { cliente, dni, trabajador, material } = await crearMaestrosDePrueba(page, 'circuito ' + Date.now());
@@ -86,24 +84,26 @@ test('el circuito completo: trabajo enviado, albarán y firma', async ({ page })
     .poll(() => imagenCargada(page, 'img.firma'), { timeout: 10_000 })
     .toBe(true);
 
-  // 6. Con albarán, el trabajo de origen NO se puede borrar
+  // 6. Con albarán, el trabajo de origen se puede borrar, avisando antes
   await page.getByRole('link', { name: 'Trabajos' }).click();
   await page.getByText(cliente).first().click();
   await expect(page).toHaveURL(/\/trabajos\/\d+$/);
+  const trabajoId = page.url().split('/').pop();
   await expect(page.getByText(/ya generó el albarán/)).toBeVisible();
-  await borrarYConfirmar(page);
-  await expect(page.getByText(/está en el albarán/)).toBeVisible({ timeout: 15_000 });
-  await expect(page).toHaveURL(/\/trabajos\/\d+$/); // sigue ahí, no se borró
+  await page.getByLabel('Borrar', { exact: true }).click();
+  await expect(page.getByRole('dialog')).toContainText(/Este trabajo está en el albarán nº \d+\. El albarán no cambia/);
+  await responderDialogo(page, 'Borrar');
+  await expect(page).toHaveURL(/\/trabajos$/, { timeout: 15_000 });
 
-  // 7. Limpieza: primero el albarán, después el trabajo
+  // 7. El albarán sigue entero (con su firma) y dice que su trabajo ya no existe
   await page.goto(urlAlbaran);
+  await expect(page.getByText(`Salió del trabajo nº ${trabajoId} (ya borrado).`)).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText('Barandilla de prueba')).toBeVisible();
+  await expect.poll(() => imagenCargada(page, 'img.firma'), { timeout: 10_000 }).toBe(true);
+
+  // 8. Limpieza: el albarán
   await borrarYConfirmar(page);
   await expect(page).toHaveURL(/\/albaranes$/, { timeout: 15_000 });
-
-  await page.getByRole('link', { name: 'Trabajos' }).click();
-  await page.getByText(cliente).first().click();
-  await borrarYConfirmar(page);
-  await expect(page).toHaveURL(/\/trabajos$/, { timeout: 15_000 });
 
   expect(errores, `Errores en el navegador:\n${errores.join('\n')}`).toEqual([]);
 });
