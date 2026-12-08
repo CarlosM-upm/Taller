@@ -23,6 +23,7 @@ import { SelectorMaestro } from '../comun/selector-maestro';
 import { SelectorCliente } from '../comun/selector-cliente';
 import { AlbaranDelTrabajo } from './albaran-del-trabajo';
 import { FirmaDelTrabajo } from './firma-del-trabajo';
+import { confirmarBorrado } from './borrado-del-trabajo';
 import { FormularioTrabajo, queFaltaParaEnviar } from './para-enviar';
 import { aHoras, difiereDeLoGuardado, vacioONulo } from './campos-del-trabajo';
 import { aTexto } from '../nucleo/numeros';
@@ -261,14 +262,8 @@ export class DetalleTrabajo implements OnInit {
     const t = this.trabajo();
     if (!t || this.ocupado()) return;
 
-    confirmar(this.dialogo, {
-      titulo: this.esBorrador() ? 'Descartar el borrador' : 'Borrar el trabajo',
-      mensaje: this.esBorrador()
-        ? 'Se perderá lo apuntado hasta ahora, junto con sus fotos.'
-        : 'Se borrará el trabajo y sus fotos. No se puede deshacer.',
-      aceptar: this.esBorrador() ? 'Descartar' : 'Borrar',
-      peligroso: true,
-    }).then((seguro) => {
+    // Si está en un albarán, el aviso lo dice (y si está facturado).
+    confirmarBorrado(this.dialogo, this.api, t, this.esBorrador()).then((seguro) => {
       if (!seguro) return;
       this.ocupado.set(true);
       this.api.borrarTrabajo(t.id).subscribe({

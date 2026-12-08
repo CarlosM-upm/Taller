@@ -26,6 +26,7 @@ import { SelectorCliente } from '../comun/selector-cliente';
 import { FacturacionDelAlbaran } from './facturacion-del-albaran';
 import { FirmaDelAlbaran } from './firma-del-albaran';
 import { avisoFacturado } from './facturado';
+import { textoOrigen } from './origen-del-albaran';
 
 /**
  * 15, como en el servidor (FotosAlbaran.MAX_FOTOS): un albarán unificado junta
@@ -123,6 +124,8 @@ export class DetalleAlbaran implements OnInit {
   );
 
   readonly maxFotos = MAX_FOTOS;
+  /** "Salió del trabajo nº 12 (ya borrado)." y similares. */
+  readonly origen = textoOrigen;
   readonly subirFotos = (fotos: Blob[]) => this.api.subirFotosAlbaran(Number(this.id()), fotos);
   readonly borrarFoto = (fotoId: number) => this.api.borrarFotoAlbaran(Number(this.id()), fotoId);
 

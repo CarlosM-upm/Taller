@@ -188,8 +188,10 @@ export interface Albaran {
   facturado: boolean;
   /** Texto libre y opcional ("F-2026/031"); puede repetirse en varios albaranes. */
   numeroFactura: string | null;
-  /** Uno, o varios si se unificó. */
+  /** Uno, o varios si se unificó; también los que se han borrado después. */
   trabajoIds: number[];
+  /** Los de trabajoIds que ya no existen: el albarán no cambia por ello. */
+  trabajosBorrados: number[];
   fotoIds: number[];
 }
 

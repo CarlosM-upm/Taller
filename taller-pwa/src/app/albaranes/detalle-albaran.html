@@ -240,11 +240,7 @@
     <p class="origen">
       <mat-icon>info</mat-icon>
       <span>
-        @if (a.trabajoIds.length === 1) {
-          Salió del trabajo nº {{ a.trabajoIds[0] }}.
-        } @else {
-          Unifica {{ a.trabajoIds.length }} trabajos (nº {{ a.trabajoIds.join(', ') }}).
-        }
+        {{ origen(a) }}
         Es una copia: lo que cambies aquí no modifica aquellos trabajos.
       </span>
     </p>
